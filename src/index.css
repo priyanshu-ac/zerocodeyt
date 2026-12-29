@@ -3,7 +3,6 @@
 @theme {
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-serif-accent: "Playfair Display", Georgia, serif;
   --color-neu-bg: #eef0f7;
   --color-neu-navy: #15204b;
   --color-neu-body: #4b5578;
@@ -21,6 +20,9 @@
     background-color: #eef0f7;
     color: #4b5578;
     font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.6;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
@@ -35,15 +37,43 @@
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
     color: #15204b;
+    font-weight: 800;
   }
 }
 
-.font-serif-italic {
-  font-family: var(--font-serif-accent);
-  font-style: italic;
+/* Type scale utilities */
+.type-hero {
+  font-size: 40px;
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #15204b;
 }
 
-/* Light Neumorphism surface system */
+.type-section {
+  font-size: 28px;
+  line-height: 1.16;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #15204b;
+}
+
+.type-card {
+  font-size: 20px;
+  line-height: 1.24;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #15204b;
+}
+
+.type-body {
+  font-size: 15px;
+  line-height: 1.6;
+  font-weight: 500;
+  color: #4b5578;
+}
+
+/* Light Neumorphism surfaces */
 .neu-raised {
   background-color: #eef0f7;
   box-shadow: 8px 8px 18px #cfd3e2, -8px -8px 18px #ffffff;
@@ -102,60 +132,34 @@
 
 .neu-btn-accent:active {
   transform: scale(0.97);
-  box-shadow: inset 3px 3px 8px rgba(45, 36, 130, 0.35),
-    inset -2px -2px 6px rgba(255, 255, 255, 0.28);
+  box-shadow: inset 3px 3px 8px rgba(45, 36, 130, 0.36),
+    inset -2px -2px 6px rgba(255, 255, 255, 0.25);
 }
 
 .accent-gradient {
   background: linear-gradient(135deg, #8b7cff 0%, #6c63f5 100%);
 }
 
-.accent-text-gradient {
-  background: linear-gradient(135deg, #8b7cff 0%, #6c63f5 60%, #6ea8fe 100%);
+/* Smooth animated gradient text (Plus Jakarta Sans, no serif) */
+@keyframes gradient-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.accent-text-animated {
+  background: linear-gradient(90deg, #8b7cff 0%, #6c63f5 32%, #6ea8fe 66%, #3ecfbf 100%);
+  background-size: 220% 220%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-}
-
-/* Neumorphic range slider */
-.neu-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 12px;
-  border-radius: 999px;
-  background: #eef0f7;
-  box-shadow: inset 3px 3px 7px #cfd3e2, inset -3px -3px 7px #ffffff;
-  outline: none;
-  cursor: pointer;
-}
-
-.neu-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #8b7cff 0%, #6c63f5 100%);
-  box-shadow: 4px 4px 10px rgba(108, 99, 245, 0.38), -3px -3px 8px #ffffff;
-  border: 2.5px solid #eef0f7;
-  cursor: grab;
-  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.neu-slider::-webkit-slider-thumb:active {
-  cursor: grabbing;
-  transform: scale(1.1);
-}
-
-.neu-slider::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #8b7cff 0%, #6c63f5 100%);
-  box-shadow: 4px 4px 10px rgba(108, 99, 245, 0.38), -3px -3px 8px #ffffff;
-  border: 2.5px solid #eef0f7;
-  cursor: grab;
+  animation: gradient-flow 6s ease-in-out infinite;
 }
 
 .neu-focus:focus-visible {
@@ -163,7 +167,20 @@
   box-shadow: 0 0 0 3px rgba(139, 124, 255, 0.45), 6px 6px 14px #cfd3e2, -6px -6px 14px #ffffff;
 }
 
+/* Hide scrollbars cleanly where used on carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .accent-text-animated {
+    animation: none;
+    background-position: 20% 50%;
+  }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

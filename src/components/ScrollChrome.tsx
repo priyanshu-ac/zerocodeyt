@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import { ArrowUp } from 'lucide-react';
 
-const RING_SIZE = 48;
-const STROKE_WIDTH = 3;
+const RING_SIZE = 42;
+const STROKE_WIDTH = 2.8;
 const RADIUS = (RING_SIZE - STROKE_WIDTH) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
@@ -20,7 +20,7 @@ export function ScrollChrome() {
 
   useEffect(() => {
     return scrollY.on('change', (latest) => {
-      setShowTop(latest > 130);
+      setShowTop(latest > 160);
     });
   }, [scrollY]);
 
@@ -47,7 +47,7 @@ export function ScrollChrome() {
         />
       </div>
 
-      {/* Round neumorphic scroll-to-top button with ring that fills on scroll */}
+      {/* Compact scroll-to-top circle pinned cleanly in the bottom-right gutter, clear of cards & dots */}
       <motion.button
         type="button"
         onClick={handleScrollTop}
@@ -59,8 +59,8 @@ export function ScrollChrome() {
           pointerEvents: showTop ? 'auto' : 'none',
         }}
         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        style={{ bottom: 'calc(108px + env(safe-area-inset-bottom))' }}
-        className="neu-btn neu-focus fixed right-4 sm:right-6 z-40 flex h-12 w-12 items-center justify-center rounded-full cursor-pointer"
+        style={{ bottom: 'calc(104px + env(safe-area-inset-bottom))' }}
+        className="neu-btn neu-focus fixed right-3.5 sm:right-6 z-30 flex h-[42px] w-[42px] items-center justify-center rounded-full cursor-pointer"
       >
         <svg
           width={RING_SIZE}
@@ -91,7 +91,7 @@ export function ScrollChrome() {
             }}
           />
         </svg>
-        <ArrowUp className="relative z-10 h-4 w-4 text-[#15204b]" strokeWidth={2.4} aria-hidden="true" />
+        <ArrowUp className="relative z-10 h-3.5 w-3.5 text-[#15204b]" strokeWidth={2.5} aria-hidden="true" />
       </motion.button>
     </>
   );

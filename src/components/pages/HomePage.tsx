@@ -1,281 +1,407 @@
-import { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Play } from 'lucide-react';
-import {
-  CHANNEL_HANDLE,
-  CONTACT_CHANNELS_COUNT,
-  HERO_TAGLINES,
-  HOME_PILLARS,
-  HOME_SUBTITLE,
-  PROJECTS,
-  SKILLS,
-  TIMELINE,
-  YOUTUBE_LINK,
-} from '../../config';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { ArrowRight, Layers, Play } from 'lucide-react';
+import { PROJECTS, ProjectItem, YOUTUBE_LINK } from '../../config';
 import { TabId } from '../../types';
 import { HighlightWord } from '../HighlightWord';
-import { CountUp } from '../CountUp';
 
 interface HomePageProps {
   onNavigate: (tab: TabId) => void;
 }
 
-function useTypingTagline(phrases: string[], reduced: boolean) {
-  const [index, setIndex] = useState(0);
-  const [subText, setSubText] = useState(reduced ? phrases[0] : '');
-  const [deleting, setDeleting] = useState(false);
+interface Ripple {
+  id: number;
+  x: number;
+  y: number;
+  size: number;
+}
+
+const GAP = 14;
+const AUTO_INTERVAL_MS = 3400;
+
+function CarouselCard({
+  project,
+  onOpen,
+}: {
+  project: ProjectItem;
+  onOpen: () => void;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="neu-raised group flex h-full w-full flex-col overflow-hidden rounded-[22px] p-3 text-left cursor-pointer neu-focus transition-transform duration-200 active:scale-[0.98]"
+    >
+      <div
+        className={`relative aspect-[16/10] w-full overflow-hidden rounded-[15px] bg-gradient-to-br ${project.fallbackTone}`}
+      >
+        {!imgFailed ? (
+          <img
+            src={project.image}
+            alt={project.title}
+            draggable={false}
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-white/85">
+            <Layers className="h-7 w-7" aria-hidden="true" />
+          </div>
+        )}
+      </div>
+
+      <div className="mt-3 flex items-center justify-between gap-2 px-0.5">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold text-[#6c63f5]">{project.category}</p>
+          <h3 className="type-card truncate text-[17px] leading-[1.28]">{project.title}</h3>
+        </div>
+        <span className="neu-inset-sm flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#15204b] transition-transform duration-200 group-hover:translate-x-0.5">
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+      </div>
+    </button>
+  );
+}
+
+function AutoProjectCarousel({
+  projects,
+  onNavigate,
+}: {
+  projects: ProjectItem[];
+  onNavigate: (tab: TabId) => void;
+}) {
+  const prefersReducedMotion = useReducedMotion() ?? false;
+  const count = projects.length;
+  // Triple list enables seamless infinite loop left & right without visible jump
+  const slides = count > 1 ? [...projects, ...projects, ...projects] : projects;
+
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [cardWidth, setCardWidth] = useState(248);
+  const [trackIndex, setTrackIndex] = useState(count > 1 ? count : 0);
+  const [animateSlide, setAnimateSlide] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
+
+  const pointerStartRef = useRef<{ x: number; y: number; active: boolean; moved: boolean } | null>(
+    null
+  );
+  const resumeTimerRef = useRef<number | null>(null);
+
+  const measure = useCallback(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const vw = el.getBoundingClientRect().width;
+    // ~70% width on phones so the next card clearly peeks; crisp capped width on desktop
+    const nextW = vw < 640 ? Math.round(vw * 0.71) : Math.min(310, Math.round(vw * 0.34));
+    setCardWidth(Math.max(210, nextW));
+  }, []);
+
+  useLayoutEffect(() => {
+    measure();
+    const el = viewportRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure]);
+
+  // Pause briefly while interacting, then resume cleanly
+  const scheduleResume = useCallback(() => {
+    if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = window.setTimeout(() => setPaused(false), 1800);
+  }, []);
 
   useEffect(() => {
-    if (reduced) {
-      setSubText(phrases[0]);
-      return;
+    return () => {
+      if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+    };
+  }, []);
+
+  // Gentle auto-advance
+  useEffect(() => {
+    if (prefersReducedMotion || paused || count <= 1) return;
+    const id = window.setInterval(() => {
+      setAnimateSlide(true);
+      setTrackIndex((prev) => prev + 1);
+    }, AUTO_INTERVAL_MS);
+    return () => window.clearInterval(id);
+  }, [prefersReducedMotion, paused, count]);
+
+  // Normalize seamlessly back into the middle copy once transition finishes
+  useEffect(() => {
+    if (count <= 1) return;
+    if (trackIndex >= count * 2 || trackIndex < count) {
+      const t = window.setTimeout(() => {
+        setAnimateSlide(false);
+        setTrackIndex((prev) => count + (((prev % count) + count) % count));
+      }, 460);
+      return () => window.clearTimeout(t);
     }
+  }, [trackIndex, count]);
 
-    const current = phrases[index];
-    let timeout: number;
+  const activeDot = count > 0 ? ((trackIndex % count) + count) % count : 0;
+  const stride = cardWidth + GAP;
+  const offsetX = -trackIndex * stride + dragOffset;
 
-    if (!deleting && subText === current) {
-      timeout = window.setTimeout(() => setDeleting(true), 2100);
-    } else if (deleting && subText === '') {
-      setDeleting(false);
-      setIndex((prev) => (prev + 1) % phrases.length);
-      return;
-    } else {
-      const speed = deleting ? 26 : 46;
-      timeout = window.setTimeout(() => {
-        setSubText(
-          deleting ? current.slice(0, subText.length - 1) : current.slice(0, subText.length + 1)
-        );
-      }, speed);
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (count <= 1) return;
+    if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+    setPaused(true);
+    setAnimateSlide(false);
+    pointerStartRef.current = { x: e.clientX, y: e.clientY, active: true, moved: false };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const start = pointerStartRef.current;
+    if (!start?.active) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (!start.moved && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+      start.moved = true;
     }
+    if (start.moved) {
+      setDragOffset(dx);
+    }
+  };
 
-    return () => window.clearTimeout(timeout);
-  }, [subText, deleting, index, phrases, reduced]);
+  const finishDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const start = pointerStartRef.current;
+    pointerStartRef.current = null;
+    if (!start?.active) return;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {}
+    const dx = dragOffset;
+    setDragOffset(0);
+    setAnimateSlide(true);
+    if (dx < -42) {
+      setTrackIndex((prev) => prev + 1);
+    } else if (dx > 42) {
+      setTrackIndex((prev) => prev - 1);
+    }
+    scheduleResume();
+  };
 
-  return subText;
+  const jumpToDot = (idx: number) => {
+    setPaused(true);
+    setAnimateSlide(true);
+    setTrackIndex(count > 1 ? count + idx : idx);
+    scheduleResume();
+  };
+
+  if (count === 0) return null;
+
+  return (
+    <div
+      data-carousel="true"
+      className="flex flex-col gap-4 select-none"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      {/* Negative horizontal margin lets next card peek smoothly to the edge of the screen */}
+      <div
+        ref={viewportRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        className="-mx-5 px-5 sm:mx-0 sm:px-0 overflow-hidden py-3 touch-pan-y cursor-grab active:cursor-grabbing"
+      >
+        <div
+          className="flex"
+          style={{
+            gap: `${GAP}px`,
+            transform: `translate3d(${offsetX}px, 0, 0)`,
+            transition:
+              animateSlide && !prefersReducedMotion
+                ? 'transform 440ms cubic-bezier(0.22, 1, 0.36, 1)'
+                : 'none',
+            willChange: 'transform',
+          }}
+        >
+          {slides.map((project, idx) => (
+            <div
+              key={`${project.id}-${idx}`}
+              style={{ width: `${cardWidth}px` }}
+              className="shrink-0"
+            >
+              <CarouselCard
+                project={project}
+                onOpen={() => {
+                  if (Math.abs(dragOffset) < 6) onNavigate('projects');
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Carousel dots */}
+      {count > 1 && (
+        <div className="flex items-center justify-center gap-2" role="tablist" aria-label="Project slides">
+          {projects.map((p, idx) => {
+            const active = idx === activeDot;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={`Slide ${idx + 1}: ${p.title}`}
+                onClick={() => jumpToDot(idx)}
+                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                  active ? 'accent-gradient w-6' : 'neu-inset-sm w-2'
+                }`}
+              />
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function HomePage({ onNavigate }: HomePageProps) {
   const prefersReducedMotion = useReducedMotion() ?? false;
-  const typedText = useTypingTagline(HERO_TAGLINES, prefersReducedMotion);
-  const featured = PROJECTS[0];
+  const heroRef = useRef<HTMLDivElement>(null);
+  const [ripples, setRipples] = useState<Ripple[]>([]);
 
-  const appCount = PROJECTS.filter((p) => p.category === 'Apps').length;
-  const appRatio = PROJECTS.length ? appCount / PROJECTS.length : 0.5;
-  const ringR = 26;
-  const ringC = 2 * Math.PI * ringR;
+  // Subtle calm parallax on hero
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroY = useTransform(scrollYProgress, [0, 1], prefersReducedMotion ? [0, 0] : [0, 28]);
 
-  const realSummary = [
-    { label: 'Showcase builds', value: PROJECTS.length, accent: '#6c63f5' },
-    { label: 'Core skills', value: SKILLS.length, accent: '#3ecfbf' },
-    { label: 'Timeline chapters', value: TIMELINE.length, accent: '#6ea8fe' },
-    { label: 'Social links', value: CONTACT_CHANNELS_COUNT, accent: '#8b7cff' },
-  ];
+  const spawnRipple = (e: ReactPointerEvent<HTMLAnchorElement>) => {
+    if (prefersReducedMotion) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 1.45;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const id = Date.now() + Math.random();
+    setRipples((prev) => [...prev.slice(-2), { id, x, y, size }]);
+    window.setTimeout(() => {
+      setRipples((prev) => prev.filter((r) => r.id !== id));
+    }, 560);
+  };
+
+  const wordAnim = (delay: number) => ({
+    initial: { opacity: 0, y: prefersReducedMotion ? 0 : 18 },
+    animate: { opacity: 1, y: 0 },
+    transition: {
+      delay: prefersReducedMotion ? 0 : delay,
+      type: 'spring' as const,
+      stiffness: 320,
+      damping: 26,
+    },
+  });
+
+  const leadWords = ['Apps', 'and', 'games,', 'built'];
 
   return (
-    <div className="flex flex-col gap-10 sm:gap-14 pt-4 sm:pt-8 lg:pt-10">
-      {/* Hero Split */}
-      <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
-        <div className="lg:col-span-7 flex flex-col items-start">
-          <motion.div
-            initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            className="neu-raised-sm mb-5 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold text-[#4b5578]"
-          >
-            <span className="h-2 w-2 rounded-full bg-[#3ecfbf]" aria-hidden="true" />
-            <span>{CHANNEL_HANDLE}</span>
-            <span className="text-[#9aa3c0]" aria-hidden="true">·</span>
-            <span>No-code AI studio</span>
-          </motion.div>
+    <div className="flex flex-col gap-10 sm:gap-12 pt-5 sm:pt-10">
+      {/* Minimal, calm Hero */}
+      <motion.section
+        ref={heroRef}
+        style={{ y: heroY, willChange: 'transform' }}
+        className="flex flex-col items-start max-w-2xl"
+      >
+        <h1 className="type-hero sm:text-[50px] sm:leading-[1.06]" style={{ textWrap: 'balance' }}>
+          <span className="inline-flex flex-wrap gap-x-[0.26em] gap-y-0.5">
+            {leadWords.map((word, idx) => (
+              <motion.span key={word} {...wordAnim(0.06 + idx * 0.07)} className="inline-block">
+                {word}
+              </motion.span>
+            ))}
+            <motion.span {...wordAnim(0.36)} className="inline-block">
+              <HighlightWord color="#8b7cff">without code</HighlightWord>
+              <span className="text-[#15204b]">.</span>
+            </motion.span>
+          </span>
+        </h1>
 
-          <motion.h1
-            initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.52, ease: [0.16, 1, 0.3, 1] }}
-            className="font-display font-extrabold tracking-[-0.03em] leading-[1.06] text-[#15204b]"
-            style={{
-              fontSize: 'clamp(2.45rem, 8.2vw, 4.45rem)',
-              textWrap: 'balance',
-            }}
-          >
-            Zero Code{' '}
-            <HighlightWord color="#8b7cff">YT</HighlightWord>
-          </motion.h1>
+        <motion.p
+          initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.48, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="type-body mt-4 max-w-md"
+        >
+          I build with AI and show every step on YouTube.
+        </motion.p>
 
-          {/* Typing tagline */}
-          <div className="mt-4 min-h-[2.25rem] flex items-center">
-            <p className="text-lg sm:text-xl font-semibold text-[#4b5578] tracking-[-0.01em]">
-              <span>{typedText}</span>
-              {!prefersReducedMotion && (
-                <motion.span
-                  aria-hidden="true"
-                  className="ml-0.5 inline-block h-[1.05em] w-[2.5px] rounded-full align-middle bg-[#6c63f5]"
-                  animate={{ opacity: [1, 1, 0, 0] }}
-                  transition={{ duration: 0.9, repeat: Infinity, times: [0, 0.5, 0.51, 1] }}
-                />
-              )}
-            </p>
-          </div>
-
-          <motion.p
-            initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-3 max-w-xl text-[15px] sm:text-base leading-[1.7] text-[#4b5578]"
+        {/* Single primary CTA + small text link */}
+        <motion.div
+          initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.58, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-7 flex flex-wrap items-center gap-5"
+        >
+          <a
+            href={YOUTUBE_LINK}
+            target="_blank"
+            rel="noopener noreferrer"
+            onPointerDown={spawnRipple}
+            className="neu-btn-accent neu-focus group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full px-7 py-3 text-[15px] font-bold whitespace-nowrap"
           >
-            {HOME_SUBTITLE}
-          </motion.p>
-
-          {/* Pill CTA Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.32, duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-7 flex flex-wrap items-center gap-3.5 w-full sm:w-auto"
-          >
-            <a
-              href={YOUTUBE_LINK}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="neu-btn-accent neu-focus inline-flex min-h-[50px] w-full sm:w-auto items-center justify-center gap-2.5 rounded-full px-7 py-3 text-[15px] font-bold whitespace-nowrap"
+            {ripples.map((r) => (
+              <motion.span
+                key={r.id}
+                aria-hidden="true"
+                initial={{ scale: 0, opacity: 0.35 }}
+                animate={{ scale: 1, opacity: 0 }}
+                transition={{ duration: 0.52, ease: [0.16, 1, 0.3, 1] }}
+                className="pointer-events-none absolute rounded-full bg-white/45"
+                style={{
+                  width: r.size,
+                  height: r.size,
+                  left: r.x - r.size / 2,
+                  top: r.y - r.size / 2,
+                }}
+              />
+            ))}
+            <motion.span
+              className="relative z-10 inline-flex"
+              whileHover={prefersReducedMotion ? undefined : { scale: 1.18, rotate: -6 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 18 }}
             >
               <Play className="h-4 w-4 fill-white" aria-hidden="true" />
-              Watch on YouTube
-            </a>
+            </motion.span>
+            <span className="relative z-10">Watch on YouTube</span>
+          </a>
 
-            <button
-              type="button"
-              onClick={() => onNavigate('projects')}
-              className="neu-btn neu-focus inline-flex min-h-[50px] w-full sm:w-auto items-center justify-center gap-2 rounded-full px-6 py-3 text-[15px] font-semibold whitespace-nowrap cursor-pointer"
-            >
-              Explore Projects
-              <ArrowRight className="h-4 w-4 text-[#6c63f5]" aria-hidden="true" />
-            </button>
-          </motion.div>
-        </div>
-
-        {/* Right Featured Card + Neumorphic Progress Ring */}
-        <motion.div
-          initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 22 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="lg:col-span-5 flex flex-col gap-5"
-        >
           <button
             type="button"
             onClick={() => onNavigate('projects')}
-            className="neu-raised group block w-full overflow-hidden rounded-[28px] p-3.5 text-left transition-transform duration-200 hover:-translate-y-1 active:scale-[0.985] cursor-pointer neu-focus"
+            className="group inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-bold text-[#15204b] transition-colors hover:text-[#6c63f5] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b7cff]/60 rounded-lg"
           >
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[20px]">
-              <img
-                src={featured.image}
-                alt={featured.title}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#15204b]/75 via-[#15204b]/15 to-transparent" />
-              <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-3">
-                <div>
-                  <span className="inline-block rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-[#6c63f5] shadow-sm">
-                    {featured.category} · Featured
-                  </span>
-                  <p className="mt-1.5 font-display text-lg font-bold text-white">
-                    {featured.title}
-                  </p>
-                </div>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/92 text-[#15204b] shadow-md transition-transform group-hover:translate-x-0.5">
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </span>
-              </div>
-            </div>
+            <span>See projects</span>
+            <ArrowRight
+              className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+              aria-hidden="true"
+            />
           </button>
-
-          {/* Neumorphic Build Mix Progress Ring (real ratio from config.ts PROJECTS) */}
-          <div className="neu-raised flex items-center justify-between gap-4 rounded-[24px] p-4 sm:p-5">
-            <div>
-              <p className="text-xs font-semibold text-[#6c63f5]">Showcase mix</p>
-              <h2 className="mt-0.5 font-display text-base font-bold text-[#15204b]">
-                {appCount} Apps &amp; {PROJECTS.length - appCount} Games
-              </h2>
-              <p className="mt-0.5 text-xs text-[#4b5578]">
-                Calculated directly from your <code className="font-semibold text-[#15204b]">config.ts</code>
-              </p>
-            </div>
-
-            <div className="neu-inset-sm relative flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full">
-              <svg width="64" height="64" viewBox="0 0 64 64" className="-rotate-90" aria-hidden="true">
-                <circle cx="32" cy="32" r={ringR} fill="none" stroke="#dce0ee" strokeWidth="6" />
-                <motion.circle
-                  cx="32"
-                  cy="32"
-                  r={ringR}
-                  fill="none"
-                  stroke="url(#home-ring-grad)"
-                  strokeWidth="6"
-                  strokeLinecap="round"
-                  strokeDasharray={ringC}
-                  initial={{ strokeDashoffset: prefersReducedMotion ? ringC * (1 - appRatio) : ringC }}
-                  animate={{ strokeDashoffset: ringC * (1 - appRatio) }}
-                  transition={{ duration: 0.9, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                />
-                <defs>
-                  <linearGradient id="home-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#8b7cff" />
-                    <stop offset="100%" stopColor="#3ecfbf" />
-                  </linearGradient>
-                </defs>
-              </svg>
-              <span className="absolute font-display text-xs font-extrabold text-[#15204b] tabular-nums">
-                {PROJECTS.length}
-              </span>
-            </div>
-          </div>
         </motion.div>
-      </section>
+      </motion.section>
 
-      {/* Real config-derived count-up tiles */}
-      <section aria-label="Site overview" className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {realSummary.map((item, idx) => (
-          <motion.div
-            key={item.label}
-            initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.35 }}
-            transition={{ delay: idx * 0.06, duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-            className="neu-raised flex flex-col gap-1 rounded-[22px] p-4 sm:p-5"
-          >
-            <div className="flex items-center justify-between">
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: item.accent }}
-                aria-hidden="true"
-              />
-            </div>
-            <p className="mt-1 font-display text-3xl font-extrabold text-[#15204b]">
-              <CountUp value={item.value} />
-            </p>
-            <p className="text-xs font-medium text-[#4b5578]">{item.label}</p>
-          </motion.div>
-        ))}
-      </section>
-
-      {/* Raised neumorphic pillars */}
-      <section aria-label="What Zero Code YT builds" className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
-        {HOME_PILLARS.map((pillar, idx) => (
-          <motion.div
-            key={pillar.label}
-            initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ delay: idx * 0.08, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="neu-raised flex flex-col gap-2 rounded-[24px] p-5 sm:p-6"
-          >
-            <h2 className="font-display text-base font-bold text-[#15204b]">{pillar.label}</h2>
-            <p className="text-sm leading-[1.65] text-[#4b5578]">{pillar.detail}</p>
-          </motion.div>
-        ))}
-      </section>
+      {/* Compact infinite auto-sliding project carousel */}
+      {PROJECTS.length > 0 && (
+        <motion.section
+          aria-label="Recent builds"
+          initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.65, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <AutoProjectCarousel projects={PROJECTS} onNavigate={onNavigate} />
+        </motion.section>
+      )}
     </div>
   );
 }

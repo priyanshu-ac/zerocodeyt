@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TouchEvent as ReactTouchEvent } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
-import { Youtube } from 'lucide-react';
-import { CHANNEL_NAME, YOUTUBE_LINK } from './config';
+import { CHANNEL_NAME } from './config';
 import { TAB_ORDER, TabId } from './types';
 import { AmbientBackground } from './components/AmbientBackground';
 import { Preloader } from './components/Preloader';
@@ -25,7 +24,7 @@ export default function App() {
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setLoading(false), 680);
+    const timer = window.setTimeout(() => setLoading(false), 880);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -44,12 +43,13 @@ export default function App() {
     [activeTab]
   );
 
-  // Horizontal swipe left/right between tabs (ignores interactive sliders/drag handles)
+  // Horizontal swipe between tabs — strictly skipped while interacting with carousel or floating skill pills
   const handleTouchStart = (e: ReactTouchEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement | null;
     if (
-      target?.closest('input[type="range"]') ||
-      target?.closest('.folder-float__item')
+      target?.closest('[data-carousel="true"]') ||
+      target?.closest('.folder-float__item') ||
+      target?.closest('input')
     ) {
       touchStartRef.current = null;
       return;
@@ -85,19 +85,23 @@ export default function App() {
   const pageVariants = {
     enter: (dir: number) => ({
       opacity: 0,
-      x: prefersReducedMotion ? 0 : dir * 36,
+      x: prefersReducedMotion ? 0 : dir * 34,
+      filter: prefersReducedMotion ? 'none' : 'blur(6px)',
     }),
     center: {
       opacity: 1,
       x: 0,
+      filter: 'blur(0px)',
+      transitionEnd: { filter: 'none' },
       transition: {
-        duration: prefersReducedMotion ? 0.14 : 0.3,
+        duration: prefersReducedMotion ? 0.14 : 0.32,
         ease: [0.16, 1, 0.3, 1] as const,
       },
     },
     exit: (dir: number) => ({
       opacity: 0,
-      x: prefersReducedMotion ? 0 : dir * -32,
+      x: prefersReducedMotion ? 0 : dir * -28,
+      filter: prefersReducedMotion ? 'none' : 'blur(5px)',
       transition: {
         duration: prefersReducedMotion ? 0.1 : 0.2,
         ease: [0.4, 0, 1, 1] as const,
@@ -120,7 +124,6 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* overflow-x-clip keeps sticky scroll card flip working properly on mobile & desktop */}
       <div
         className="relative min-h-[100dvh] overflow-x-clip bg-[#eef0f7] text-[#4b5578]"
         onTouchStart={handleTouchStart}
@@ -130,31 +133,21 @@ export default function App() {
         <AmbientBackground />
         <ScrollChrome />
 
-        {/* Clean minimal light neumorphic top bar */}
-        <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 pt-5 pb-2 sm:px-8 sm:pt-7">
+        {/* Minimal header: "Zero Code YT" appears ONLY here */}
+        <header className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-start px-5 pt-5 pb-1 sm:px-8 sm:pt-7">
           <button
             type="button"
             onClick={() => navigateTo('home')}
-            className="neu-focus font-display text-lg font-extrabold tracking-[-0.02em] text-[#15204b] whitespace-nowrap shrink-0 cursor-pointer rounded-full px-1"
+            className="neu-focus font-display text-[19px] font-extrabold tracking-[-0.025em] text-[#15204b] whitespace-nowrap shrink-0 cursor-pointer rounded-full px-1"
           >
             {CHANNEL_NAME}
           </button>
-
-          <a
-            href={YOUTUBE_LINK}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="neu-btn neu-focus inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-[#15204b] whitespace-nowrap shrink-0"
-          >
-            <Youtube className="h-4 w-4 text-[#6c63f5]" aria-hidden="true" />
-            YouTube
-          </a>
         </header>
 
         <main
-          className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8 pt-1"
+          className="relative z-10 mx-auto w-full max-w-5xl px-5 sm:px-8 pt-1"
           style={{
-            paddingBottom: 'calc(134px + env(safe-area-inset-bottom))',
+            paddingBottom: 'calc(132px + env(safe-area-inset-bottom))',
           }}
         >
           <AnimatePresence mode="wait" custom={direction} initial={false}>
