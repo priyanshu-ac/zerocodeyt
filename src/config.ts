@@ -166,3 +166,19 @@ export const HOME_PILLARS = [
     detail: 'Every experiment shared transparently on Zero Code YT.',
   },
 ];
+
+// Skills shown inside the interactive "My Skills" FolderFloat on the About tab
+export const SKILLS: string[] = [
+  'Prompt Design',
+  'AI App Building',
+  'No-Code Games',
+  'UI Direction',
+  'Motion Polish',
+  'Rapid Prototyping',
+  'Mobile Layouts',
+  'Web Publishing',
+];
+
+// Real counts derived directly from config data (no invented stats)
+export const CONTACT_CHANNELS_COUNT = 6;
+

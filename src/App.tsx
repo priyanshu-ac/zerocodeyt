@@ -7,6 +7,7 @@ import { TAB_ORDER, TabId } from './types';
 import { AmbientBackground } from './components/AmbientBackground';
 import { Preloader } from './components/Preloader';
 import { NotchTabBar } from './components/NotchTabBar';
+import { ScrollChrome } from './components/ScrollChrome';
 import { HomePage } from './components/pages/HomePage';
 import { ProjectsPage } from './components/pages/ProjectsPage';
 import { AboutPage } from './components/pages/AboutPage';
@@ -24,7 +25,7 @@ export default function App() {
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setLoading(false), 740);
+    const timer = window.setTimeout(() => setLoading(false), 680);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -38,13 +39,21 @@ export default function App() {
       const nextIdx = TAB_ORDER.indexOf(next);
       setDirection(nextIdx >= prevIdx ? 1 : -1);
       setActiveTab(next);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     },
     [activeTab]
   );
 
-  // Horizontal swipe left/right to step between tabs
+  // Horizontal swipe left/right between tabs (ignores interactive sliders/drag handles)
   const handleTouchStart = (e: ReactTouchEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (
+      target?.closest('input[type="range"]') ||
+      target?.closest('.folder-float__item')
+    ) {
+      touchStartRef.current = null;
+      return;
+    }
     if (e.touches.length !== 1) return;
     const t = e.touches[0];
     touchStartRef.current = { x: t.clientX, y: t.clientY, time: Date.now() };
@@ -76,24 +85,21 @@ export default function App() {
   const pageVariants = {
     enter: (dir: number) => ({
       opacity: 0,
-      x: prefersReducedMotion ? 0 : dir * 42,
-      filter: prefersReducedMotion ? 'none' : 'blur(6px)',
+      x: prefersReducedMotion ? 0 : dir * 36,
     }),
     center: {
       opacity: 1,
       x: 0,
-      filter: 'blur(0px)',
       transition: {
-        duration: prefersReducedMotion ? 0.15 : 0.34,
+        duration: prefersReducedMotion ? 0.14 : 0.3,
         ease: [0.16, 1, 0.3, 1] as const,
       },
     },
     exit: (dir: number) => ({
       opacity: 0,
-      x: prefersReducedMotion ? 0 : dir * -36,
-      filter: prefersReducedMotion ? 'none' : 'blur(5px)',
+      x: prefersReducedMotion ? 0 : dir * -32,
       transition: {
-        duration: prefersReducedMotion ? 0.12 : 0.22,
+        duration: prefersReducedMotion ? 0.1 : 0.2,
         ease: [0.4, 0, 1, 1] as const,
       },
     }),
@@ -114,20 +120,22 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      {/* overflow-x-clip keeps sticky scroll card flip working properly on mobile & desktop */}
       <div
-        className="relative min-h-[100dvh] overflow-x-hidden text-white"
+        className="relative min-h-[100dvh] overflow-x-clip bg-[#eef0f7] text-[#4b5578]"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
         <Preloader visible={loading} />
         <AmbientBackground />
+        <ScrollChrome />
 
-        {/* Clean minimal top header (non-sticky so mobile sticky height stays strictly within the floating tab bar) */}
+        {/* Clean minimal light neumorphic top bar */}
         <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 pt-5 pb-2 sm:px-8 sm:pt-7">
           <button
             type="button"
             onClick={() => navigateTo('home')}
-            className="font-display text-lg font-bold tracking-[-0.02em] text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b49cff]/70 rounded-lg"
+            className="neu-focus font-display text-lg font-extrabold tracking-[-0.02em] text-[#15204b] whitespace-nowrap shrink-0 cursor-pointer rounded-full px-1"
           >
             {CHANNEL_NAME}
           </button>
@@ -136,18 +144,17 @@ export default function App() {
             href={YOUTUBE_LINK}
             target="_blank"
             rel="noopener noreferrer"
-            className="glass-surface inline-flex min-h-[40px] items-center gap-2 rounded-full px-3.5 py-2 text-xs sm:text-sm font-medium text-white/90 hover:text-white hover:border-white/25 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b49cff]/70"
+            className="neu-btn neu-focus inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-[#15204b] whitespace-nowrap shrink-0"
           >
-            <Youtube className="h-4 w-4 text-[#b49cff]" aria-hidden="true" />
+            <Youtube className="h-4 w-4 text-[#6c63f5]" aria-hidden="true" />
             YouTube
           </a>
         </header>
 
-        {/* Main animated page canvas with bottom clearance for floating notch bar */}
         <main
-          className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8 pt-2"
+          className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8 pt-1"
           style={{
-            paddingBottom: 'calc(132px + env(safe-area-inset-bottom))',
+            paddingBottom: 'calc(134px + env(safe-area-inset-bottom))',
           }}
         >
           <AnimatePresence mode="wait" custom={direction} initial={false}>
@@ -158,7 +165,6 @@ export default function App() {
               initial="enter"
               animate="center"
               exit="exit"
-              style={{ willChange: 'transform, opacity, filter' }}
             >
               {renderPage()}
             </motion.div>
