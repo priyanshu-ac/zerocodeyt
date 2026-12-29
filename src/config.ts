@@ -5,6 +5,11 @@
  * and showcased projects here in one place.
  */
 
+import arcadeGameImg from './assets/images/project_arcade_game_1798563819660.jpg';
+import habitAppImg from './assets/images/project_habit_app_1798563818983.jpg';
+import puzzleWorldImg from './assets/images/project_puzzle_world_1798563819549.jpg';
+import voiceStudioImg from './assets/images/project_voice_studio_1798563819031.jpg';
+
 export const CHANNEL_NAME = 'Zero Code YT';
 export const CHANNEL_HANDLE = '@zerocodeyt';
 
@@ -104,7 +109,7 @@ export const PROJECTS: ProjectItem[] = [
     format: 'Browser game',
     summary:
       'A sleek space-runner mini game with glowing light trails, touch steering, and responsive obstacle waves built entirely through iterative prompting.',
-    image: '/src/assets/images/project_arcade_game_1798563819660.jpg',
+    image: arcadeGameImg,
     fallbackTone: 'from-[#281b56] via-[#131036] to-[#0f2933]',
     link: YOUTUBE_LINK,
     ctaLabel: 'Watch build',
@@ -116,7 +121,7 @@ export const PROJECTS: ProjectItem[] = [
     format: 'Mobile web app',
     summary:
       'A calm dark-mode focus and daily routine layout designed with layered glass cards, smooth ring visuals, and effortless thumb navigation.',
-    image: '/src/assets/images/project_habit_app_1798563818983.jpg',
+    image: habitAppImg,
     fallbackTone: 'from-[#35173d] via-[#1a1038] to-[#0e1430]',
     link: YOUTUBE_LINK,
     ctaLabel: 'Watch build',
@@ -128,7 +133,7 @@ export const PROJECTS: ProjectItem[] = [
     format: 'Logic puzzle',
     summary:
       'An isometric frosted-glass block puzzle where matching luminous crystals triggers chain reactions, gentle motion cues, and escalating boards.',
-    image: '/src/assets/images/project_puzzle_world_1798563819549.jpg',
+    image: puzzleWorldImg,
     fallbackTone: 'from-[#112e3a] via-[#141136] to-[#27184e]',
     link: YOUTUBE_LINK,
     ctaLabel: 'Watch build',
@@ -140,7 +145,7 @@ export const PROJECTS: ProjectItem[] = [
     format: 'Creative tool',
     summary:
       'An ambient audio ribbon visualizer built for clean creator intros, combining silky layered gradients with live responsive wave motion.',
-    image: '/src/assets/images/project_voice_studio_1798563819031.jpg',
+    image: voiceStudioImg,
     fallbackTone: 'from-[#241b58] via-[#141030] to-[#11313a]',
     link: GITHUB_LINK,
     ctaLabel: 'View GitHub',
