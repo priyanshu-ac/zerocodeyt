@@ -1,0 +1,6 @@
+{
+  "name": "Zero Code YT",
+  "description": "Personal website for Zero Code YT — AI-made apps and games built without coding.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
