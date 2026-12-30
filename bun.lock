@@ -6,6 +6,7 @@
       "name": "react-example",
       "dependencies": {
         "@fontsource/bricolage-grotesque": "^6.0.2",
+        "@fontsource/sacramento": "^6.0.0",
         "@tailwindcss/vite": "^4.3.3",
         "@types/matter-js": "^0.20.2",
         "@vitejs/plugin-react": "^6.1.1",
@@ -27,6 +28,8 @@
   },
   "packages": {
     "@fontsource/bricolage-grotesque": ["@fontsource/bricolage-grotesque@6.0.2", "", {}, "sha512-Y+zoxnFXmCU5qWZcONpGB7LunERYuAHVvlK3Us5MGA7hw1OkkLKmmET3R4BSmgRc1l/KFvwS8OXVE3ZPUi+lZQ=="],
+
+    "@fontsource/sacramento": ["@fontsource/sacramento@6.0.0", "", {}, "sha512-UWkcLnf1fdN3rH2wB5AxwDMgxn/pYLhQDOgMQvSkH2vf1crflYpo2m0JH21ELHsSg7FcTcob6W0TKzh+jGCa5Q=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 

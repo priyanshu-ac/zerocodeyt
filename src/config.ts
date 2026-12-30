@@ -38,7 +38,11 @@ export interface VideoItem {
   title?: string;
 }
 
-export const videos: VideoItem[] = [{ url: '', title: '' }];
+export const videos: VideoItem[] = [
+  { url: 'https://youtu.be/tM4vr2mtcN0', title: '' },
+  { url: 'https://youtu.be/xMCJRQa4vBA', title: '' },
+  { url: 'https://youtu.be/f8HOMhOjw8U', title: '' },
+];
 
 // Short intro displayed on the Home screen under the headline
 export const HOME_SUBTITLE =

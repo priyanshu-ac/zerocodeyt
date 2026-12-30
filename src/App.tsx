@@ -24,7 +24,7 @@ export default function App() {
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setLoading(false), 880);
+    const timer = window.setTimeout(() => setLoading(false), 500);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -133,15 +133,17 @@ export default function App() {
         <AmbientBackground />
         <ScrollChrome />
 
-        {/* Minimal header: "Zero Code YT" appears ONLY here */}
-        <header className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-start px-5 pt-5 pb-1 sm:px-8 sm:pt-7">
-          <button
-            type="button"
-            onClick={() => navigateTo('home')}
-            className="neu-focus font-display text-[19px] font-extrabold tracking-[-0.025em] text-[#15204b] whitespace-nowrap shrink-0 cursor-pointer rounded-full px-1"
-          >
-            {CHANNEL_NAME}
-          </button>
+        {/* Sticky frosted header with subtle lavender-to-mint glow and animated gradient brand */}
+        <header className="header-frosted sticky top-0 z-30 w-full">
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-start px-5 py-3.5 sm:px-8 sm:py-4">
+            <button
+              type="button"
+              onClick={() => navigateTo('home')}
+              className="neu-focus font-display text-[20px] font-extrabold tracking-[-0.025em] whitespace-nowrap shrink-0 cursor-pointer rounded-full px-1"
+            >
+              <span className="brand-gradient-animated">{CHANNEL_NAME}</span>
+            </button>
+          </div>
         </header>
 
         <main

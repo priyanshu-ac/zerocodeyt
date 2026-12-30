@@ -40,12 +40,12 @@ export interface FolderFloatProps {
 }
 
 const DEFAULT_ITEMS = ['Try a warmer palette', 'Tighten the spacing', 'Logo feels small', 'Love the new hero'];
-const PAD = 28;
-const CHAR = 6.8;
-const GAP = 12;
-const ROW = 52;
+const PAD = 20;
+const CHAR = 5.6;
+const GAP = 8;
+const ROW = 36;
 const DRAG_MIN = 4;
-const ZONE_PAD = 8;
+const ZONE_PAD = 6;
 
 const jitter = (i: number) => {
   const x = Math.sin(i * 12.9898 + 4.1414) * 43758.5453;

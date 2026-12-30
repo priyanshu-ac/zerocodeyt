@@ -52,6 +52,7 @@ interface VideoCardProps {
 
 function VideoCard({ video, title, didSwipeRef }: VideoCardProps) {
   const [thumbFailed, setThumbFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   const handleClick = (e: ReactMouseEvent<HTMLAnchorElement>) => {
     // Guarantee a horizontal swipe never opens the video
@@ -70,6 +71,11 @@ function VideoCard({ video, title, didSwipeRef }: VideoCardProps) {
       className="neu-raised group flex h-full w-full flex-col overflow-hidden rounded-[22px] p-2.5 text-left neu-focus transition-transform duration-200 active:scale-[0.98]"
     >
       <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[15px] bg-[#dfe3f0]">
+        {/* Neumorphic skeleton shimmer until thumbnail finishes loading */}
+        {!loaded && !thumbFailed && (
+          <div aria-hidden="true" className="neu-skeleton absolute inset-0" />
+        )}
+
         {!thumbFailed ? (
           <img
             src={video.thumbnail}
@@ -77,17 +83,20 @@ function VideoCard({ video, title, didSwipeRef }: VideoCardProps) {
             draggable={false}
             loading="lazy"
             referrerPolicy="no-referrer"
-            onError={() => setThumbFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+            onLoad={() => setLoaded(true)}
+            onError={() => {
+              setThumbFailed(true);
+              setLoaded(true);
+            }}
+            className={`h-full w-full object-cover transition-all duration-700 ease-out group-hover:scale-[1.05] ${
+              loaded ? 'opacity-100' : 'opacity-0'
+            }`}
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#8b7cff]/30 to-[#3ecfbf]/25 text-[#15204b]" />
         )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#15204b]/40 via-transparent to-transparent" />
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 flex items-center justify-center"
-        >
+        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/92 text-[#6c63f5] shadow-md transition-transform duration-200 group-hover:scale-110">
             <Play className="h-4 w-4 translate-x-[1px] fill-[#6c63f5]" />
           </span>

@@ -7,6 +7,7 @@ import { TabId } from '../../types';
 import { HighlightWord } from '../HighlightWord';
 import { VideoCarousel, extractYouTubeId } from '../VideoCarousel';
 import FolderFloat from '../FolderFloat';
+import { Signature } from '../Signature';
 
 interface HomePageProps {
   onNavigate: (tab: TabId) => void;
@@ -67,12 +68,12 @@ export function HomePage({ onNavigate }: HomePageProps) {
   const typedLine = useTypewriter(HERO_TAGLINES, prefersReducedMotion);
   const hasVideos = videos.some((v) => Boolean(extractYouTubeId(v.url)));
 
-  // Keep FolderFloat pills cleanly inside the card & screen on 360px / 390px phones
+  // Keep compact FolderFloat pills strictly within 140px spread and inside 360px/390px cards
   useEffect(() => {
     const computeSpread = () => {
       const vw = window.innerWidth;
-      const safe = Math.floor((Math.min(vw, 500) - 76) / 2);
-      setSpread(Math.max(122, Math.min(180, safe)));
+      const safe = Math.floor((Math.min(vw, 500) - 84) / 2);
+      setSpread(Math.max(118, Math.min(140, safe)));
     };
     computeSpread();
     window.addEventListener('resize', computeSpread, { passive: true });
@@ -323,21 +324,21 @@ export function HomePage({ onNavigate }: HomePageProps) {
         </motion.section>
       )}
 
-      {/* My Skills FolderFloat moved from About to Home — physics always on, drift=1, no controls */}
+      {/* Compact My Skills FolderFloat — 140x100px, spread <= 140px, physics always on, no controls */}
       {SKILLS.length > 0 && (
         <motion.section
           aria-label="My Skills"
-          initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 22 }}
+          initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 18 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
+          viewport={{ once: true, amount: 0.25 }}
           transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-          className={`${hasVideos ? 'mt-8' : 'mt-6'} neu-raised overflow-x-clip rounded-[26px] px-4 pt-7 pb-8 sm:px-8`}
+          className={`${hasVideos ? 'mt-6' : 'mt-5'} neu-raised overflow-x-clip rounded-[24px] px-3 pt-4 pb-5 sm:px-6`}
         >
           <div className="flex flex-col items-center text-center">
-            <h2 className="type-section">
+            <h2 className="font-display text-[22px] font-extrabold tracking-[-0.02em] text-[#15204b]">
               My <HighlightWord color="#3ecfbf">skills</HighlightWord>
             </h2>
-            <p className="type-body mt-1.5 max-w-sm text-[14px]">
+            <p className="mt-0.5 text-[12.5px] font-medium text-[#4b5578]">
               {selectedSkill ? (
                 <>
                   Picked: <strong className="text-[#15204b]">{selectedSkill}</strong>
@@ -348,8 +349,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </p>
           </div>
 
-          {/* Generous space above folder so floating pills never overlap videos or leave the card */}
-          <div className="relative mt-2 flex min-h-[380px] sm:min-h-[395px] items-end justify-center pb-2 pt-[250px] sm:pt-[230px]">
+          {/* Tight vertical room tuned for 28px pills & 36px rows so pills never touch videos or clip */}
+          <div className="relative mt-1 flex min-h-[260px] sm:min-h-[246px] items-end justify-center pb-1 pt-[148px] sm:pt-[134px]">
             <FolderFloat
               items={SKILLS}
               label="My Skills"
@@ -366,21 +367,26 @@ export function HomePage({ onNavigate }: HomePageProps) {
               itemColor="#eef0f7"
               itemTextColor="#15204b"
               labelColor="#ffffff"
-              width={184}
-              height={130}
-              radius={20}
+              width={140}
+              height={100}
+              radius={16}
               spread={spread}
-              lift={26}
-              tilt={6}
+              lift={16}
+              tilt={5}
               flapAngle={34}
               restAngle={16}
-              openDuration={520}
-              stagger={45}
-              bounce={0.32}
+              openDuration={500}
+              stagger={38}
+              bounce={0.3}
             />
           </div>
         </motion.section>
       )}
+
+      {/* Looping Apple-"hello"-style signature at very bottom of Home */}
+      <div className="mt-6">
+        <Signature />
+      </div>
     </div>
   );
 }
