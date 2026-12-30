@@ -27,6 +27,7 @@ export const BRAND = {
   wordmarkBadge: 'YT',
   handle: '@zerocodeyt',
   creatorName: 'Priyanshu',
+  logo: '/logo.png',
 };
 
 export const CHANNEL_NAME = BRAND.name;

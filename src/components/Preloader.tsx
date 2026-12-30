@@ -25,10 +25,11 @@ export function Preloader({ visible }: PreloaderProps) {
           aria-busy="true"
           aria-label="Loading page"
         >
-          {/* Skeleton header matching sticky frosted bar */}
-          <div className="header-frosted px-5 py-4 sm:px-8">
-            <div className="mx-auto flex w-full max-w-5xl items-center">
-              <div className="neu-skeleton h-6 w-32 rounded-full" />
+          {/* Skeleton header matching sticky frosted bar with 40px circle brand icon */}
+          <div className="header-frosted px-5 py-3 sm:px-8 sm:py-3.5">
+            <div className="mx-auto flex w-full max-w-5xl items-center gap-[10px] py-1 pl-1">
+              <div className="neu-skeleton h-[40px] w-[40px] shrink-0 rounded-full" />
+              <div className="neu-skeleton h-5 w-28 rounded-full" />
             </div>
           </div>
 
