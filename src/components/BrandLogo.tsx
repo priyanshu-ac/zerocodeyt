@@ -2,8 +2,9 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { BRAND } from '../config';
 
 /**
- * Animated brand lockup for ZeroCode YT:
- * - 40px circular brand image from BRAND.logo with animated gradient ring, soft glow & spring-in on load
+ * Highlighted brand lockup for ZeroCode YT:
+ * - Clean 40px circular brand image from BRAND.logo (no outer ring/border, small spring-in on load)
+ * - Soft tinted pill background behind icon + wordmark so the brand stands out cleanly
  * - Wordmark: "ZeroCode" in bold navy-to-purple gradient + "YT" in glowing purple pill
  * - 10px gap, vertically centered
  */
@@ -14,8 +15,8 @@ export function BrandLogo() {
   const logoSrc = (BRAND.logo ?? '').trim();
 
   return (
-    <span className="relative inline-flex items-center gap-[10px] py-0.5 pr-1">
-      {/* 40px circular brand icon with animated gradient ring and soft glow */}
+    <span className="brand-lockup-pill relative inline-flex items-center gap-[10px] overflow-hidden rounded-full py-1 pl-1.5 pr-3">
+      {/* Clean 40px circular brand icon with no border/ring */}
       {logoSrc && (
         <motion.span
           initial={prefersReducedMotion ? false : { scale: 0.55, opacity: 0 }}
@@ -25,22 +26,16 @@ export function BrandLogo() {
               ? { duration: 0 }
               : { type: 'spring', stiffness: 420, damping: 20, mass: 0.8 }
           }
-          className="brand-logo-wrap relative flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full"
+          className="brand-logo-wrap relative z-10 h-[40px] w-[40px] shrink-0 overflow-hidden rounded-full"
         >
-          {/* Rotating gradient ring */}
-          <span aria-hidden="true" className="brand-logo-ring" />
-
-          {/* Clean inner frame so the image sits crisply inside the ring */}
-          <span className="relative z-10 h-[35px] w-[35px] overflow-hidden rounded-full bg-[#eef0f7]">
-            <img
-              src={logoSrc}
-              alt={`${BRAND.name} logo`}
-              width={40}
-              height={40}
-              draggable={false}
-              className="h-full w-full rounded-full object-cover object-center"
-            />
-          </span>
+          <img
+            src={logoSrc}
+            alt={`${BRAND.name} logo`}
+            width={40}
+            height={40}
+            draggable={false}
+            className="h-full w-full rounded-full object-cover object-center"
+          />
         </motion.span>
       )}
 
@@ -49,7 +44,7 @@ export function BrandLogo() {
         initial={{ opacity: prefersReducedMotion ? 1 : 0, x: prefersReducedMotion ? 0 : -6 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.42, delay: prefersReducedMotion ? 0 : 0.16, ease: [0.16, 1, 0.3, 1] }}
-        className="relative inline-flex items-center gap-1.5 overflow-hidden rounded-full py-0.5 pr-0.5"
+        className="relative z-10 inline-flex items-center gap-1.5"
       >
         <span className="brand-wordmark font-display text-[19px] sm:text-[20px] font-extrabold leading-none tracking-[-0.03em]">
           {wordmark}
@@ -60,12 +55,12 @@ export function BrandLogo() {
             {badge}
           </span>
         )}
-
-        {/* Subtle periodic diagonal shine sweep */}
-        {!prefersReducedMotion && (
-          <span aria-hidden="true" className="brand-shine-sweep" />
-        )}
       </motion.span>
+
+      {/* Subtle periodic diagonal shine sweep */}
+      {!prefersReducedMotion && (
+        <span aria-hidden="true" className="brand-shine-sweep" />
+      )}
     </span>
   );
 }

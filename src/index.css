@@ -249,35 +249,22 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.38);
 }
 
-/* 40px circular brand icon with animated gradient ring and soft glow */
-@keyframes logo-ring-spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.brand-logo-wrap {
-  box-shadow: 0 4px 14px rgba(108, 99, 245, 0.34),
-    0 0 10px rgba(62, 207, 191, 0.22);
-}
-
-.brand-logo-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: conic-gradient(
-    from 0deg,
-    #8b7cff 0deg,
-    #6c63f5 110deg,
-    #6ea8fe 210deg,
-    #3ecfbf 290deg,
-    #8b7cff 360deg
+/* Subtle highlighted pill background behind brand icon + ZeroCode YT */
+.brand-lockup-pill {
+  background: linear-gradient(
+    115deg,
+    rgba(139, 124, 255, 0.16) 0%,
+    rgba(110, 168, 254, 0.14) 54%,
+    rgba(62, 207, 191, 0.16) 100%
   );
-  animation: logo-ring-spin 5s linear infinite;
-  pointer-events: none;
+  box-shadow: 5px 5px 14px rgba(108, 99, 245, 0.14),
+    -4px -4px 12px rgba(255, 255, 255, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+/* Soft natural shadow on the clean circular icon (no ring/border) */
+.brand-logo-wrap {
+  box-shadow: 0 3px 10px rgba(21, 32, 75, 0.16);
 }
 
 /* Periodic gentle shine sweep across BrandLogo */
@@ -383,7 +370,6 @@
 @media (prefers-reduced-motion: reduce) {
   .accent-text-animated,
   .brand-gradient-animated,
-  .brand-logo-ring,
   .brand-shine-sweep,
   .video-shine-sweep,
   .cta-pulse,
