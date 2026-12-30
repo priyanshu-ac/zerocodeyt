@@ -217,18 +217,109 @@
   animation: neu-shimmer 1.35s ease-in-out infinite;
 }
 
-/* Soft frosted sticky header with subtle lavender-to-mint glow */
+/* Soft frosted sticky header blending with page; gains subtle shadow on scroll */
 .header-frosted {
+  background-color: rgba(238, 240, 247, 0.72);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0);
+  transition: box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.header-frosted.header-scrolled {
+  background-color: rgba(238, 240, 247, 0.86);
+  box-shadow: 0 10px 26px -14px rgba(21, 32, 75, 0.2),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.78);
+}
+
+/* Bold navy-to-purple brand wordmark */
+.brand-wordmark {
+  background: linear-gradient(105deg, #15204b 0%, #2c2d73 36%, #6c63f5 74%, #8b7cff 100%);
+  background-size: 180% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Glowing purple YT pill */
+.brand-yt-pill {
+  background: linear-gradient(135deg, #8b7cff 0%, #6c63f5 100%);
+  box-shadow: 0 2px 10px rgba(108, 99, 245, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+
+/* Periodic gentle shine sweep across BrandLogo */
+@keyframes brand-shine {
+  0% {
+    transform: translateX(-160%) skewX(-22deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  28% {
+    transform: translateX(260%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.brand-shine-sweep {
+  position: absolute;
+  inset: 0;
+  width: 42%;
   background: linear-gradient(
     90deg,
-    rgba(139, 124, 255, 0.12) 0%,
-    rgba(238, 240, 247, 0.82) 48%,
-    rgba(62, 207, 191, 0.12) 100%
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    rgba(255, 255, 255, 0) 100%
   );
-  backdrop-filter: blur(16px) saturate(145%);
-  -webkit-backdrop-filter: blur(16px) saturate(145%);
-  box-shadow: 0 8px 22px -12px rgba(108, 99, 245, 0.18),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.65);
+  animation: brand-shine 5.2s ease-in-out infinite;
+  animation-delay: 1.1s;
+  pointer-events: none;
+}
+
+/* Active carousel card glow & subtle diagonal shine sweep */
+.video-card-active {
+  box-shadow: 10px 12px 26px rgba(108, 99, 245, 0.2),
+    -8px -8px 20px #ffffff,
+    0 0 0 1px rgba(139, 124, 255, 0.24);
+}
+
+@keyframes card-shine {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.7;
+  }
+  42% {
+    transform: translateX(260%) skewX(-20deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.video-shine-sweep {
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: card-shine 3.6s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .brand-gradient-animated {
@@ -261,6 +352,8 @@
 @media (prefers-reduced-motion: reduce) {
   .accent-text-animated,
   .brand-gradient-animated,
+  .brand-shine-sweep,
+  .video-shine-sweep,
   .cta-pulse,
   .cta-shine-sweep,
   .neu-skeleton {
@@ -270,7 +363,9 @@
   .brand-gradient-animated {
     background-position: 20% 50%;
   }
-  .cta-shine-sweep {
+  .cta-shine-sweep,
+  .brand-shine-sweep,
+  .video-shine-sweep {
     display: none;
   }
   *, *::before, *::after {

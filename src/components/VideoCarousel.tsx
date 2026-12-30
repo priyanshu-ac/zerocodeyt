@@ -5,7 +5,9 @@ import { Play } from 'lucide-react';
 import type { VideoItem } from '../config';
 
 const GAP = 14;
-const AUTO_INTERVAL_MS = 3800;
+const AUTO_INTERVAL_MS = 2000;
+const RESUME_DELAY_MS = 2000;
+const TRANSITION_MS = 420;
 
 export function extractYouTubeId(rawUrl: string): string | null {
   const trimmed = rawUrl.trim();
@@ -47,15 +49,23 @@ interface ParsedVideo {
 interface VideoCardProps {
   video: ParsedVideo;
   title: string;
+  isActive: boolean;
+  prefersReducedMotion: boolean;
   didSwipeRef: React.MutableRefObject<boolean>;
 }
 
-function VideoCard({ video, title, didSwipeRef }: VideoCardProps) {
+function VideoCard({
+  video,
+  title,
+  isActive,
+  prefersReducedMotion,
+  didSwipeRef,
+}: VideoCardProps) {
   const [thumbFailed, setThumbFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   const handleClick = (e: ReactMouseEvent<HTMLAnchorElement>) => {
-    // Guarantee a horizontal swipe never opens the video
+    // Guarantee a horizontal swipe never accidentally opens the video
     if (didSwipeRef.current) {
       e.preventDefault();
     }
@@ -68,7 +78,19 @@ function VideoCard({ video, title, didSwipeRef }: VideoCardProps) {
       rel="noopener noreferrer"
       draggable={false}
       onClick={handleClick}
-      className="neu-raised group flex h-full w-full flex-col overflow-hidden rounded-[22px] p-2.5 text-left neu-focus transition-transform duration-200 active:scale-[0.98]"
+      style={{
+        transform: prefersReducedMotion
+          ? 'none'
+          : isActive
+            ? 'scale(1.03)'
+            : 'scale(0.95)',
+        transition: prefersReducedMotion
+          ? 'none'
+          : 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 380ms ease, opacity 380ms ease',
+      }}
+      className={`group relative flex h-full w-full flex-col overflow-hidden rounded-[22px] bg-[#eef0f7] p-2.5 text-left neu-focus active:scale-[0.98] ${
+        isActive ? 'video-card-active opacity-100' : 'neu-raised opacity-85'
+      }`}
     >
       <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[15px] bg-[#dfe3f0]">
         {/* Neumorphic skeleton shimmer until thumbnail finishes loading */}
@@ -88,16 +110,23 @@ function VideoCard({ video, title, didSwipeRef }: VideoCardProps) {
               setThumbFailed(true);
               setLoaded(true);
             }}
-            className={`h-full w-full object-cover transition-all duration-700 ease-out group-hover:scale-[1.05] ${
+            className={`h-full w-full object-cover transition-all duration-700 ease-out group-hover:scale-[1.06] ${
               loaded ? 'opacity-100' : 'opacity-0'
             }`}
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#8b7cff]/30 to-[#3ecfbf]/25 text-[#15204b]" />
         )}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#15204b]/40 via-transparent to-transparent" />
+
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#15204b]/38 via-transparent to-transparent" />
+
+        {/* Play badge */}
         <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/92 text-[#6c63f5] shadow-md transition-transform duration-200 group-hover:scale-110">
+          <span
+            className={`flex h-10 w-10 items-center justify-center rounded-full bg-white/94 text-[#6c63f5] shadow-md transition-transform duration-200 ${
+              isActive ? 'scale-105 group-hover:scale-112' : 'scale-95 group-hover:scale-105'
+            }`}
+          >
             <Play className="h-4 w-4 translate-x-[1px] fill-[#6c63f5]" />
           </span>
         </span>
@@ -106,6 +135,11 @@ function VideoCard({ video, title, didSwipeRef }: VideoCardProps) {
       <h3 className="mt-2.5 line-clamp-2 min-h-[2.6em] px-1 text-[14px] font-bold leading-[1.3] text-[#15204b]">
         {title}
       </h3>
+
+      {/* Light diagonal shine sweep on active card */}
+      {isActive && !prefersReducedMotion && (
+        <span aria-hidden="true" className="video-shine-sweep" />
+      )}
     </a>
   );
 }
@@ -120,6 +154,7 @@ export function VideoCarousel({ items }: VideoCarouselProps) {
   const validVideos = useMemo<ParsedVideo[]>(() => {
     const out: ParsedVideo[] = [];
     for (const item of items) {
+      if (!item?.url) continue;
       const id = extractYouTubeId(item.url);
       if (!id) continue;
       out.push({
@@ -163,11 +198,22 @@ export function VideoCarousel({ items }: VideoCarouselProps) {
   }, [validVideos]);
 
   const count = validVideos.length;
-  const slides = count > 1 ? [...validVideos, ...validVideos, ...validVideos] : validVideos;
+  // Clone count >= 2 copies on both sides so even with 2 videos the right peek never runs blank
+  const copies = count <= 1 ? 1 : count === 2 ? 5 : 3;
+  const middleStart = count <= 1 ? 0 : Math.floor(copies / 2) * count;
+
+  const slides = useMemo(() => {
+    if (count <= 1) return validVideos;
+    const list: ParsedVideo[] = [];
+    for (let c = 0; c < copies; c++) {
+      list.push(...validVideos);
+    }
+    return list;
+  }, [validVideos, count, copies]);
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const [cardWidth, setCardWidth] = useState(258);
-  const [trackIndex, setTrackIndex] = useState(count > 1 ? count : 0);
+  const [trackIndex, setTrackIndex] = useState(middleStart);
   const [animateSlide, setAnimateSlide] = useState(true);
   const [paused, setPaused] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
@@ -177,17 +223,19 @@ export function VideoCarousel({ items }: VideoCarouselProps) {
   );
   const didSwipeRef = useRef(false);
   const resumeTimerRef = useRef<number | null>(null);
+  const snapTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    setTrackIndex(count > 1 ? count : 0);
-  }, [count]);
+    setAnimateSlide(false);
+    setTrackIndex(middleStart);
+  }, [middleStart]);
 
   const measure = useCallback(() => {
     const el = viewportRef.current;
     if (!el) return;
     const vw = el.getBoundingClientRect().width;
-    const nextW = vw < 640 ? Math.round(vw * 0.7) : Math.min(316, Math.round(vw * 0.34));
-    setCardWidth(Math.max(210, nextW));
+    const nextW = vw < 640 ? Math.round(vw * 0.72) : Math.min(316, Math.round(vw * 0.34));
+    setCardWidth(Math.max(216, nextW));
   }, []);
 
   useLayoutEffect(() => {
@@ -201,15 +249,17 @@ export function VideoCarousel({ items }: VideoCarouselProps) {
 
   const scheduleResume = useCallback(() => {
     if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
-    resumeTimerRef.current = window.setTimeout(() => setPaused(false), 1800);
+    resumeTimerRef.current = window.setTimeout(() => setPaused(false), RESUME_DELAY_MS);
   }, []);
 
   useEffect(() => {
     return () => {
       if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+      if (snapTimerRef.current !== null) window.clearTimeout(snapTimerRef.current);
     };
   }, []);
 
+  // Auto-advance every 2 seconds seamlessly
   useEffect(() => {
     if (prefersReducedMotion || paused || count <= 1) return;
     const id = window.setInterval(() => {
@@ -219,16 +269,41 @@ export function VideoCarousel({ items }: VideoCarouselProps) {
     return () => window.clearInterval(id);
   }, [prefersReducedMotion, paused, count]);
 
+  // Invisible wrap back into the middle copy once transition settles (zero jump)
+  const normalizeIndex = useCallback(() => {
+    if (count <= 1) return;
+    setTrackIndex((prev) => {
+      if (prev >= middleStart + count || prev < middleStart) {
+        setAnimateSlide(false);
+        const mod = ((prev % count) + count) % count;
+        return middleStart + mod;
+      }
+      return prev;
+    });
+  }, [count, middleStart]);
+
   useEffect(() => {
     if (count <= 1) return;
-    if (trackIndex >= count * 2 || trackIndex < count) {
-      const t = window.setTimeout(() => {
-        setAnimateSlide(false);
-        setTrackIndex((prev) => count + (((prev % count) + count) % count));
-      }, 450);
-      return () => window.clearTimeout(t);
+    if (trackIndex >= middleStart + count || trackIndex < middleStart) {
+      if (snapTimerRef.current !== null) window.clearTimeout(snapTimerRef.current);
+      snapTimerRef.current = window.setTimeout(() => {
+        normalizeIndex();
+      }, prefersReducedMotion ? 20 : TRANSITION_MS + 25);
     }
-  }, [trackIndex, count]);
+    return () => {
+      if (snapTimerRef.current !== null) window.clearTimeout(snapTimerRef.current);
+    };
+  }, [trackIndex, count, middleStart, normalizeIndex, prefersReducedMotion]);
+
+  // Re-enable transitions on the frame after an instant snap
+  useEffect(() => {
+    if (!animateSlide && pointerStartRef.current === null) {
+      const raf = window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => setAnimateSlide(true));
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+  }, [animateSlide]);
 
   // Hide entire section cleanly when there are no valid links
   if (count === 0) return null;
@@ -241,12 +316,15 @@ export function VideoCarousel({ items }: VideoCarouselProps) {
     didSwipeRef.current = false;
     if (count <= 1) return;
     if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+    if (snapTimerRef.current !== null) window.clearTimeout(snapTimerRef.current);
     setPaused(true);
     setAnimateSlide(false);
     pointerStartRef.current = { x: e.clientX, y: e.clientY, active: true, moved: false };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
+    } catch {
+      // ignore if capture is unsupported
+    }
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -269,13 +347,15 @@ export function VideoCarousel({ items }: VideoCarouselProps) {
     if (!start?.active) return;
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
+    } catch {
+      // ignore
+    }
     const dx = dragOffset;
     setDragOffset(0);
     setAnimateSlide(true);
-    if (dx < -40) {
+    if (dx < -38) {
       setTrackIndex((prev) => prev + 1);
-    } else if (dx > 40) {
+    } else if (dx > 38) {
       setTrackIndex((prev) => prev - 1);
     }
     scheduleResume();
@@ -285,9 +365,10 @@ export function VideoCarousel({ items }: VideoCarouselProps) {
   };
 
   const jumpToDot = (idx: number) => {
+    if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
     setPaused(true);
     setAnimateSlide(true);
-    setTrackIndex(count > 1 ? count + idx : idx);
+    setTrackIndex(count > 1 ? middleStart + idx : idx);
     scheduleResume();
   };
 
@@ -296,7 +377,7 @@ export function VideoCarousel({ items }: VideoCarouselProps) {
       data-carousel="true"
       className="flex flex-col gap-3 select-none"
       onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      onMouseLeave={() => scheduleResume()}
     >
       <div
         ref={viewportRef}
@@ -304,29 +385,37 @@ export function VideoCarousel({ items }: VideoCarouselProps) {
         onPointerMove={handlePointerMove}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
-        className="-mx-5 px-5 sm:mx-0 sm:px-0 overflow-hidden py-2.5 touch-pan-y cursor-grab active:cursor-grabbing"
+        className="-mx-5 px-5 sm:mx-0 sm:px-0 overflow-hidden py-4 touch-pan-y cursor-grab active:cursor-grabbing"
       >
         <div
-          className="flex"
+          className="flex items-stretch"
+          onTransitionEnd={normalizeIndex}
           style={{
             gap: `${GAP}px`,
             transform: `translate3d(${offsetX}px, 0, 0)`,
             transition:
               animateSlide && !prefersReducedMotion
-                ? 'transform 430ms cubic-bezier(0.22, 1, 0.36, 1)'
+                ? `transform ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
                 : 'none',
             willChange: 'transform',
           }}
         >
           {slides.map((video, idx) => {
             const title = video.configuredTitle || oEmbedTitles[video.id] || 'Watch video';
+            const isActive = idx === trackIndex;
             return (
               <div
                 key={`${video.id}-${idx}`}
                 style={{ width: `${cardWidth}px` }}
                 className="shrink-0"
               >
-                <VideoCard video={video} title={title} didSwipeRef={didSwipeRef} />
+                <VideoCard
+                  video={video}
+                  title={title}
+                  isActive={isActive}
+                  prefersReducedMotion={prefersReducedMotion}
+                  didSwipeRef={didSwipeRef}
+                />
               </div>
             );
           })}

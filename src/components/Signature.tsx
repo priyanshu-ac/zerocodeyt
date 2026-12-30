@@ -1,31 +1,38 @@
 import { useRef } from 'react';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
+import { FOOTER } from '../config';
 
 /**
- * Apple "hello"-style looping handwriting signature for "Priyanshu".
- * Uses Sacramento cursive with smooth left-to-right mask reveal, holds 2s,
- * erases cleanly, and repeats only while visible in the viewport.
+ * Shared Apple "hello"-style looping handwriting signature shown at the bottom of all 4 tabs.
+ * Reads text strictly from FOOTER in src/config.ts; hides cleanly if signatureName is blank.
  */
 export function Signature() {
   const prefersReducedMotion = useReducedMotion() ?? false;
   const containerRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(containerRef, { amount: 0.35 });
+  const isInView = useInView(containerRef, { amount: 0.3 });
+
+  const name = FOOTER.signatureName.trim();
+  const label = FOOTER.designedBy.trim();
+
+  if (!name) return null;
 
   return (
-    <div
+    <footer
       ref={containerRef}
-      className="flex flex-wrap items-baseline justify-center gap-x-2.5 gap-y-0 py-3"
-      aria-label="Designed by Priyanshu"
+      className="flex flex-wrap items-baseline justify-center gap-x-2.5 gap-y-0 pt-6 pb-2"
+      aria-label={label ? `${label} ${name}` : name}
     >
       {/* Static label with zero animation */}
-      <span className="text-[13px] font-semibold tracking-[0.01em] text-[#7a83a4]">
-        Designed by
-      </span>
+      {label && (
+        <span className="text-[13px] font-semibold tracking-[0.01em] text-[#7a83a4]">
+          {label}
+        </span>
+      )}
 
       <span className="relative inline-block leading-none">
         {prefersReducedMotion ? (
           <span className="font-signature brand-gradient-animated inline-block px-1 text-[44px] sm:text-[50px] leading-[1.15]">
-            Priyanshu
+            {name}
           </span>
         ) : (
           <motion.span
@@ -60,10 +67,10 @@ export function Signature() {
                 : { duration: 0 }
             }
           >
-            Priyanshu
+            {name}
           </motion.span>
         )}
       </span>
-    </div>
+    </footer>
   );
 }

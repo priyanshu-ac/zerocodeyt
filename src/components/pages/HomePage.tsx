@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, Gamepad2, Play, Smartphone, Sparkles } from 'lucide-react';
-import { HERO_TAGLINES, SKILLS, YOUTUBE_LINK, videos } from '../../config';
+import { HERO, HERO_TAGLINES, SKILLS_SECTION, videos } from '../../config';
 import { TabId } from '../../types';
 import { HighlightWord } from '../HighlightWord';
 import { VideoCarousel, extractYouTubeId } from '../VideoCarousel';
 import FolderFloat from '../FolderFloat';
-import { Signature } from '../Signature';
 
 interface HomePageProps {
   onNavigate: (tab: TabId) => void;
@@ -32,7 +31,7 @@ function useTypewriter(phrases: string[], reduced: boolean) {
       return;
     }
 
-    const current = phrases[phraseIdx];
+    const current = phrases[phraseIdx % phrases.length] ?? '';
     let delay: number;
 
     if (!deleting && text === current) {
@@ -65,8 +64,18 @@ export function HomePage({ onNavigate }: HomePageProps) {
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
   const [spread, setSpread] = useState(140);
 
-  const typedLine = useTypewriter(HERO_TAGLINES, prefersReducedMotion);
-  const hasVideos = videos.some((v) => Boolean(extractYouTubeId(v.url)));
+  const validTaglines = useMemo(
+    () => HERO_TAGLINES.map((line) => line.trim()).filter(Boolean),
+    []
+  );
+  const validSkills = useMemo(
+    () => SKILLS_SECTION.items.map((item) => item.trim()).filter(Boolean),
+    []
+  );
+  const typedLine = useTypewriter(validTaglines, prefersReducedMotion);
+  const hasVideos = videos.some((v) => Boolean(v?.url && extractYouTubeId(v.url)));
+  const hasPrimaryCta = Boolean(HERO.primaryCta.trim() && HERO.primaryCtaLink.trim());
+  const hasSecondaryCta = Boolean(HERO.secondaryCta.trim());
 
   // Keep compact FolderFloat pills strictly within 140px spread and inside 360px/390px cards
   useEffect(() => {
@@ -131,6 +140,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
     },
     className: `inline-block rounded-[12px] px-2 py-0.5 ${tint}`,
   });
+
+  const folderSublabel =
+    SKILLS_SECTION.folderSublabel.trim() || `${validSkills.length} skills · tap`;
 
   return (
     <div className="flex flex-col pt-3 sm:pt-7">
@@ -214,101 +226,109 @@ export function HomePage({ onNavigate }: HomePageProps) {
           <span className="block whitespace-nowrap">
             <motion.span {...wordRise(0.05)} className="inline-block">
               <motion.span {...springChip(0.18, 'bg-[#8b7cff]/14 text-[#15204b] !px-1.5')}>
-                Apps
+                {HERO.line1Word1}
               </motion.span>
             </motion.span>{' '}
             <motion.span {...wordRise(0.13)} className="inline-block">
-              and
+              {HERO.line1Middle}
             </motion.span>{' '}
             <motion.span {...wordRise(0.2)} className="inline-block">
               <motion.span {...springChip(0.3, 'bg-[#3ecfbf]/18 text-[#15204b] !px-1.5')}>
-                games
+                {HERO.line1Word2}
               </motion.span>
-              <span>,</span>
+              <span>{HERO.line1End}</span>
             </motion.span>
           </span>
 
           {/* Line 2 */}
           <span className="block mt-1">
             <motion.span {...wordRise(0.28)} className="inline-block">
-              built
+              {HERO.line2}
             </motion.span>
           </span>
 
           {/* Line 3 */}
           <span className="block mt-0.5 whitespace-nowrap">
             <motion.span {...wordRise(0.36)} className="inline-block">
-              <HighlightWord color="#8b7cff">without code</HighlightWord>
-              <span className="text-[#15204b]">.</span>
+              <HighlightWord color="#8b7cff">{HERO.line3Highlight}</HighlightWord>
+              <span className="text-[#15204b]">{HERO.line3End}</span>
             </motion.span>
           </span>
         </h1>
 
         {/* Typewriter with reserved height so layout never jumps */}
-        <div className="relative z-10 mt-4 flex min-h-[3.2rem] w-full max-w-md items-start">
-          <p className="text-[15px] font-medium leading-[1.6] text-[#4b5578]">
-            <span>{typedLine}</span>
-            {!prefersReducedMotion && (
-              <motion.span
-                aria-hidden="true"
-                className="ml-0.5 inline-block h-[1.05em] w-[2px] rounded-full align-middle bg-[#6c63f5]"
-                animate={{ opacity: [1, 1, 0, 0] }}
-                transition={{ duration: 0.85, repeat: Infinity, times: [0, 0.5, 0.51, 1] }}
-              />
-            )}
-          </p>
-        </div>
+        {validTaglines.length > 0 && (
+          <div className="relative z-10 mt-4 flex min-h-[3.2rem] w-full max-w-md items-start">
+            <p className="text-[15px] font-medium leading-[1.6] text-[#4b5578]">
+              <span>{typedLine}</span>
+              {!prefersReducedMotion && (
+                <motion.span
+                  aria-hidden="true"
+                  className="ml-0.5 inline-block h-[1.05em] w-[2px] rounded-full align-middle bg-[#6c63f5]"
+                  animate={{ opacity: [1, 1, 0, 0] }}
+                  transition={{ duration: 0.85, repeat: Infinity, times: [0, 0.5, 0.51, 1] }}
+                />
+              )}
+            </p>
+          </div>
+        )}
 
         {/* Actions: pulse + shine sweep primary CTA & moving-arrow text link */}
-        <motion.div
-          initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.48, type: 'spring', stiffness: 300, damping: 24 }}
-          className="relative z-10 mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5"
-        >
-          <a
-            href={YOUTUBE_LINK}
-            target="_blank"
-            rel="noopener noreferrer"
-            onPointerDown={spawnRipple}
-            className="neu-btn-accent cta-pulse neu-focus group relative inline-flex min-h-[48px] items-center justify-center gap-2.5 overflow-hidden rounded-full px-6 py-2.5 text-[15px] font-bold whitespace-nowrap"
+        {(hasPrimaryCta || hasSecondaryCta) && (
+          <motion.div
+            initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.48, type: 'spring', stiffness: 300, damping: 24 }}
+            className="relative z-10 mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5"
           >
-            <span aria-hidden="true" className="cta-shine-sweep" />
-            {ripples.map((r) => (
-              <motion.span
-                key={r.id}
-                aria-hidden="true"
-                initial={{ scale: 0, opacity: 0.35 }}
-                animate={{ scale: 1, opacity: 0 }}
-                transition={{ duration: 0.52, ease: [0.16, 1, 0.3, 1] }}
-                className="pointer-events-none absolute rounded-full bg-white/45"
-                style={{
-                  width: r.size,
-                  height: r.size,
-                  left: r.x - r.size / 2,
-                  top: r.y - r.size / 2,
-                }}
-              />
-            ))}
-            <Play className="relative z-10 h-4 w-4 fill-white transition-transform duration-200 group-hover:scale-110" aria-hidden="true" />
-            <span className="relative z-10">Watch on YouTube</span>
-          </a>
+            {hasPrimaryCta && (
+              <a
+                href={HERO.primaryCtaLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                onPointerDown={spawnRipple}
+                className="neu-btn-accent cta-pulse neu-focus group relative inline-flex min-h-[48px] items-center justify-center gap-2.5 overflow-hidden rounded-full px-6 py-2.5 text-[15px] font-bold whitespace-nowrap"
+              >
+                <span aria-hidden="true" className="cta-shine-sweep" />
+                {ripples.map((r) => (
+                  <motion.span
+                    key={r.id}
+                    aria-hidden="true"
+                    initial={{ scale: 0, opacity: 0.35 }}
+                    animate={{ scale: 1, opacity: 0 }}
+                    transition={{ duration: 0.52, ease: [0.16, 1, 0.3, 1] }}
+                    className="pointer-events-none absolute rounded-full bg-white/45"
+                    style={{
+                      width: r.size,
+                      height: r.size,
+                      left: r.x - r.size / 2,
+                      top: r.y - r.size / 2,
+                    }}
+                  />
+                ))}
+                <Play className="relative z-10 h-4 w-4 fill-white transition-transform duration-200 group-hover:scale-110" aria-hidden="true" />
+                <span className="relative z-10">{HERO.primaryCta}</span>
+              </a>
+            )}
 
-          <button
-            type="button"
-            onClick={() => onNavigate('projects')}
-            className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-bold text-[#15204b] transition-colors hover:text-[#6c63f5] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b7cff]/60 rounded-lg"
-          >
-            <span>See projects</span>
-            <motion.span
-              className="inline-flex"
-              animate={prefersReducedMotion ? undefined : { x: [0, 4, 0] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <ArrowRight className="h-4 w-4 text-[#6c63f5]" aria-hidden="true" />
-            </motion.span>
-          </button>
-        </motion.div>
+            {hasSecondaryCta && (
+              <button
+                type="button"
+                onClick={() => onNavigate('projects')}
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-bold text-[#15204b] transition-colors hover:text-[#6c63f5] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b7cff]/60 rounded-lg"
+              >
+                <span>{HERO.secondaryCta}</span>
+                <motion.span
+                  className="inline-flex"
+                  animate={prefersReducedMotion ? undefined : { x: [0, 4, 0] }}
+                  transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                >
+                  <ArrowRight className="h-4 w-4 text-[#6c63f5]" aria-hidden="true" />
+                </motion.span>
+              </button>
+            )}
+          </motion.div>
+        )}
       </section>
 
       {/* Videos carousel (gap under hero buttons is tightly ~20px) — hidden if no valid links */}
@@ -325,9 +345,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
       )}
 
       {/* Compact My Skills FolderFloat — 140x100px, spread <= 140px, physics always on, no controls */}
-      {SKILLS.length > 0 && (
+      {validSkills.length > 0 && (
         <motion.section
-          aria-label="My Skills"
+          aria-label={SKILLS_SECTION.folderLabel || 'My Skills'}
           initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
@@ -336,15 +356,19 @@ export function HomePage({ onNavigate }: HomePageProps) {
         >
           <div className="flex flex-col items-center text-center">
             <h2 className="font-display text-[22px] font-extrabold tracking-[-0.02em] text-[#15204b]">
-              My <HighlightWord color="#3ecfbf">skills</HighlightWord>
+              {SKILLS_SECTION.title}{' '}
+              {SKILLS_SECTION.highlight && (
+                <HighlightWord color="#3ecfbf">{SKILLS_SECTION.highlight}</HighlightWord>
+              )}
             </h2>
             <p className="mt-0.5 text-[12.5px] font-medium text-[#4b5578]">
               {selectedSkill ? (
                 <>
-                  Picked: <strong className="text-[#15204b]">{selectedSkill}</strong>
+                  {SKILLS_SECTION.pickedPrefix}{' '}
+                  <strong className="text-[#15204b]">{selectedSkill}</strong>
                 </>
               ) : (
-                'Tap the folder to explore.'
+                SKILLS_SECTION.helperText
               )}
             </p>
           </div>
@@ -352,9 +376,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
           {/* Tight vertical room tuned for 28px pills & 36px rows so pills never touch videos or clip */}
           <div className="relative mt-1 flex min-h-[260px] sm:min-h-[246px] items-end justify-center pb-1 pt-[148px] sm:pt-[134px]">
             <FolderFloat
-              items={SKILLS}
-              label="My Skills"
-              sublabel={`${SKILLS.length} skills · tap`}
+              items={validSkills}
+              label={SKILLS_SECTION.folderLabel}
+              sublabel={folderSublabel}
               trigger="click"
               closeOnSelect={false}
               closeOnBlur={false}
@@ -382,11 +406,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
         </motion.section>
       )}
-
-      {/* Looping Apple-"hello"-style signature at very bottom of Home */}
-      <div className="mt-6">
-        <Signature />
-      </div>
     </div>
   );
 }

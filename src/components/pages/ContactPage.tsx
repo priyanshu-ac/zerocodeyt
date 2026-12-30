@@ -12,14 +12,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import {
-  EMAIL,
-  GITHUB_LINK,
-  INSTAGRAM_LINK,
-  TELEGRAM_LINK,
-  WHATSAPP_LINK,
-  YOUTUBE_LINK,
-} from '../../config';
+import { CONTACT, ContactIconKey, ContactLinkItem } from '../../config';
 import { HighlightWord } from '../HighlightWord';
 
 interface Ripple {
@@ -29,28 +22,29 @@ interface Ripple {
   size: number;
 }
 
-interface SocialLinkItem {
-  id: string;
-  label: string;
-  handle: string;
-  href: string;
-  icon: LucideIcon;
-  accent: string;
-  external: boolean;
-}
+const ICON_MAP: Record<ContactIconKey, LucideIcon> = {
+  youtube: Youtube,
+  telegram: Send,
+  instagram: Instagram,
+  whatsapp: MessageCircle,
+  github: Github,
+  mail: Mail,
+};
 
 interface FloatingContactButtonProps {
-  item: SocialLinkItem;
+  item: ContactLinkItem;
   index: number;
 }
 
 function FloatingContactButton({ item, index }: FloatingContactButtonProps) {
   const prefersReducedMotion = useReducedMotion() ?? false;
   const [ripples, setRipples] = useState<Ripple[]>([]);
-  const Icon = item.icon;
+  const [wiggleKey, setWiggleKey] = useState(0);
+  const Icon = ICON_MAP[item.icon] ?? Mail;
 
   const spawnRipple = (e: ReactPointerEvent<HTMLAnchorElement>) => {
     if (prefersReducedMotion) return;
+    setWiggleKey((k) => k + 1);
     const rect = e.currentTarget.getBoundingClientRect();
     const size = Math.max(rect.width, rect.height) * 1.4;
     const x = e.clientX - rect.left;
@@ -118,8 +112,15 @@ function FloatingContactButton({ item, index }: FloatingContactButtonProps) {
 
       <div className="relative z-10 flex items-center gap-3 min-w-0">
         <motion.span
+          key={wiggleKey}
+          initial={wiggleKey > 0 && !prefersReducedMotion ? { rotate: 0, scale: 1 } : false}
+          animate={
+            wiggleKey > 0 && !prefersReducedMotion
+              ? { rotate: [0, -16, 13, -9, 5, 0], scale: [1, 1.14, 1.06, 1] }
+              : { rotate: 0, scale: 1 }
+          }
+          transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
           whileHover={prefersReducedMotion ? undefined : { rotate: -8, scale: 1.08 }}
-          transition={{ type: 'spring', stiffness: 420, damping: 18 }}
           className="neu-inset-sm flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
           style={{ color: item.accent }}
         >
@@ -127,7 +128,9 @@ function FloatingContactButton({ item, index }: FloatingContactButtonProps) {
         </motion.span>
         <div className="min-w-0">
           <h2 className="type-card text-[18px] leading-[1.2]">{item.label}</h2>
-          <p className="truncate text-[13px] font-medium text-[#4b5578]">{item.handle}</p>
+          {item.handle && (
+            <p className="truncate text-[13px] font-medium text-[#4b5578]">{item.handle}</p>
+          )}
         </div>
       </div>
 
@@ -156,72 +159,21 @@ function AnimatedTick() {
 }
 
 export function ContactPage() {
+  const prefersReducedMotion = useReducedMotion() ?? false;
   const [copied, setCopied] = useState(false);
 
-  const links = useMemo(() => {
-    const raw: SocialLinkItem[] = [
-      {
-        id: 'youtube',
-        label: 'YouTube',
-        handle: 'Watch full AI builds',
-        href: YOUTUBE_LINK,
-        icon: Youtube,
-        accent: '#6c63f5',
-        external: true,
-      },
-      {
-        id: 'telegram',
-        label: 'Telegram',
-        handle: 'Community & updates',
-        href: TELEGRAM_LINK,
-        icon: Send,
-        accent: '#6ea8fe',
-        external: true,
-      },
-      {
-        id: 'instagram',
-        label: 'Instagram',
-        handle: 'Short clips & previews',
-        href: INSTAGRAM_LINK,
-        icon: Instagram,
-        accent: '#8b7cff',
-        external: true,
-      },
-      {
-        id: 'whatsapp',
-        label: 'WhatsApp',
-        handle: 'Channel broadcasts',
-        href: WHATSAPP_LINK,
-        icon: MessageCircle,
-        accent: '#3ecfbf',
-        external: true,
-      },
-      {
-        id: 'github',
-        label: 'GitHub',
-        handle: 'Shared builds & repos',
-        href: GITHUB_LINK,
-        icon: Github,
-        accent: '#15204b',
-        external: true,
-      },
-      {
-        id: 'email',
-        label: 'Email',
-        handle: EMAIL,
-        href: EMAIL ? `mailto:${EMAIL}` : '',
-        icon: Mail,
-        accent: '#6c63f5',
-        external: false,
-      },
-    ];
-    return raw.filter((item) => Boolean(item.href && item.href.trim()));
-  }, []);
+  const links = useMemo(
+    () =>
+      CONTACT.links.filter((item) => Boolean(item && item.label.trim() && item.href && item.href.trim())),
+    []
+  );
+
+  const email = CONTACT.email.trim();
 
   const handleCopyEmail = async () => {
-    if (!EMAIL) return;
+    if (!email) return;
     try {
-      await navigator.clipboard.writeText(EMAIL);
+      await navigator.clipboard.writeText(email);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -234,18 +186,21 @@ export function ContactPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="type-section">
-            Say <HighlightWord color="#6ea8fe">hello</HighlightWord>
+            {CONTACT.title}{' '}
+            {CONTACT.highlight && (
+              <HighlightWord color="#6ea8fe">{CONTACT.highlight}</HighlightWord>
+            )}
           </h1>
-          <p className="type-body mt-2 max-w-md">
-            Follow along or reach out on any channel below.
-          </p>
+          {CONTACT.subtitle && (
+            <p className="type-body mt-2 max-w-md">{CONTACT.subtitle}</p>
+          )}
         </div>
 
-        {EMAIL && (
+        {email && (
           <motion.button
             type="button"
             onClick={handleCopyEmail}
-            whileTap={{ scale: 0.96 }}
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
             className={`neu-focus inline-flex min-h-[44px] w-fit items-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-bold cursor-pointer ${
               copied ? 'neu-inset-sm text-[#15204b]' : 'neu-btn text-[#15204b]'
             }`}
@@ -253,23 +208,25 @@ export function ContactPage() {
             {copied ? (
               <>
                 <AnimatedTick />
-                <span>Copied</span>
+                <span>{CONTACT.copiedLabel}</span>
               </>
             ) : (
               <>
                 <Copy className="h-4 w-4 text-[#6c63f5]" aria-hidden="true" />
-                <span>Copy email</span>
+                <span>{CONTACT.copyEmailLabel}</span>
               </>
             )}
           </motion.button>
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
-        {links.map((item, idx) => (
-          <FloatingContactButton key={item.id} item={item} index={idx} />
-        ))}
-      </div>
+      {links.length > 0 && (
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
+          {links.map((item, idx) => (
+            <FloatingContactButton key={item.id} item={item} index={idx} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

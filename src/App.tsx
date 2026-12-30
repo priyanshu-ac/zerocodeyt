@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TouchEvent as ReactTouchEvent } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
-import { CHANNEL_NAME } from './config';
+import { BRAND, SEO, SITE_URL } from './config';
 import { TAB_ORDER, TabId } from './types';
 import { AmbientBackground } from './components/AmbientBackground';
+import { BrandLogo } from './components/BrandLogo';
 import { Preloader } from './components/Preloader';
 import { NotchTabBar } from './components/NotchTabBar';
 import { ScrollChrome } from './components/ScrollChrome';
+import { Signature } from './components/Signature';
 import { HomePage } from './components/pages/HomePage';
 import { ProjectsPage } from './components/pages/ProjectsPage';
 import { AboutPage } from './components/pages/AboutPage';
@@ -15,17 +17,92 @@ import { ContactPage } from './components/pages/ContactPage';
 const SWIPE_THRESHOLD_PX = 58;
 const SWIPE_RATIO = 1.4;
 
+const TAB_PATHS: Record<TabId, string> = {
+  home: SEO.home.path || '/',
+  projects: SEO.projects.path || '/projects',
+  about: SEO.about.path || '/about',
+  contact: SEO.contact.path || '/contact',
+};
+
+function pathToTab(pathname: string): TabId {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  if (normalized === TAB_PATHS.projects) return 'projects';
+  if (normalized === TAB_PATHS.about) return 'about';
+  if (normalized === TAB_PATHS.contact) return 'contact';
+  return 'home';
+}
+
+function setMetaTag(selector: string, attr: 'content' | 'href', value: string) {
+  let el = document.querySelector(selector);
+  if (!el) return;
+  el.setAttribute(attr, value);
+}
+
+function syncDocumentSeo(tab: TabId) {
+  const seo = SEO[tab];
+  const baseUrl = SITE_URL.replace(/\/+$/, '');
+  const cleanPath = seo.path === '/' ? '' : seo.path.replace(/\/+$/, '');
+  const canonicalUrl = `${baseUrl}${cleanPath || '/'}`;
+  const ogImageUrl = seo.ogImage.startsWith('http')
+    ? seo.ogImage
+    : `${baseUrl}${seo.ogImage.startsWith('/') ? '' : '/'}${seo.ogImage}`;
+
+  document.title = seo.title;
+  setMetaTag('meta[name="description"]', 'content', seo.description);
+  setMetaTag('meta[property="og:title"]', 'content', seo.title);
+  setMetaTag('meta[property="og:description"]', 'content', seo.description);
+  setMetaTag('meta[property="og:url"]', 'content', canonicalUrl);
+  setMetaTag('meta[property="og:image"]', 'content', ogImageUrl);
+  setMetaTag('meta[name="twitter:title"]', 'content', seo.title);
+  setMetaTag('meta[name="twitter:description"]', 'content', seo.description);
+  setMetaTag('meta[name="twitter:image"]', 'content', ogImageUrl);
+  setMetaTag('link[rel="canonical"]', 'href', canonicalUrl);
+}
+
 export default function App() {
   const prefersReducedMotion = useReducedMotion() ?? false;
-  const [activeTab, setActiveTab] = useState<TabId>('home');
+  const [activeTab, setActiveTab] = useState<TabId>(() =>
+    typeof window !== 'undefined' ? pathToTab(window.location.pathname) : 'home'
+  );
   const [direction, setDirection] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(true);
+  const [headerScrolled, setHeaderScrolled] = useState<boolean>(false);
 
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
+  // Brief skeleton shimmer on initial load
   useEffect(() => {
     const timer = window.setTimeout(() => setLoading(false), 500);
     return () => window.clearTimeout(timer);
+  }, []);
+
+  // Soft frosted header gains subtle shadow only after scrolling
+  useEffect(() => {
+    const onScroll = () => setHeaderScrolled(window.scrollY > 10);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Keep SEO tags synced with the active tab
+  useEffect(() => {
+    syncDocumentSeo(activeTab);
+  }, [activeTab]);
+
+  // Listen to browser back/forward navigation
+  useEffect(() => {
+    const onPopState = () => {
+      const next = pathToTab(window.location.pathname);
+      setActiveTab((prev) => {
+        const prevIdx = TAB_ORDER.indexOf(prev);
+        const nextIdx = TAB_ORDER.indexOf(next);
+        setDirection(nextIdx >= prevIdx ? 1 : -1);
+        return next;
+      });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const navigateTo = useCallback(
@@ -38,12 +115,18 @@ export default function App() {
       const nextIdx = TAB_ORDER.indexOf(next);
       setDirection(nextIdx >= prevIdx ? 1 : -1);
       setActiveTab(next);
+
+      const targetPath = TAB_PATHS[next];
+      if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+        window.history.pushState({ tab: next }, '', targetPath);
+      }
+
       window.scrollTo({ top: 0, behavior: 'auto' });
     },
     [activeTab]
   );
 
-  // Horizontal swipe between tabs — strictly skipped while interacting with carousel or floating skill pills
+  // Horizontal swipe between tabs — strictly skipped while interacting with carousel, skills, or inputs
   const handleTouchStart = (e: ReactTouchEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement | null;
     if (
@@ -133,15 +216,16 @@ export default function App() {
         <AmbientBackground />
         <ScrollChrome />
 
-        {/* Sticky frosted header with subtle lavender-to-mint glow and animated gradient brand */}
-        <header className="header-frosted sticky top-0 z-30 w-full">
-          <div className="mx-auto flex w-full max-w-5xl items-center justify-start px-5 py-3.5 sm:px-8 sm:py-4">
+        {/* Soft frosted sticky header blending with page; gains gentle shadow on scroll */}
+        <header className={`header-frosted sticky top-0 z-30 w-full ${headerScrolled ? 'header-scrolled' : ''}`}>
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-start px-5 py-3 sm:px-8 sm:py-3.5">
             <button
               type="button"
               onClick={() => navigateTo('home')}
-              className="neu-focus font-display text-[20px] font-extrabold tracking-[-0.025em] whitespace-nowrap shrink-0 cursor-pointer rounded-full px-1"
+              aria-label={`${BRAND.name} Home`}
+              className="neu-focus whitespace-nowrap shrink-0 cursor-pointer rounded-full px-0.5 py-0.5 transition-transform duration-150 active:scale-[0.97]"
             >
-              <span className="brand-gradient-animated">{CHANNEL_NAME}</span>
+              <BrandLogo />
             </button>
           </div>
         </header>
@@ -149,7 +233,7 @@ export default function App() {
         <main
           className="relative z-10 mx-auto w-full max-w-5xl px-5 sm:px-8 pt-1"
           style={{
-            paddingBottom: 'calc(132px + env(safe-area-inset-bottom))',
+            paddingBottom: 'calc(128px + env(safe-area-inset-bottom))',
           }}
         >
           <AnimatePresence mode="wait" custom={direction} initial={false}>
@@ -164,6 +248,9 @@ export default function App() {
               {renderPage()}
             </motion.div>
           </AnimatePresence>
+
+          {/* One shared looping Signature at the bottom of ALL 4 tabs */}
+          <Signature />
         </main>
 
         <NotchTabBar activeTab={activeTab} onSelect={navigateTo} />
