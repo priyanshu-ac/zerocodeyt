@@ -1,25 +1,9 @@
-import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ABOUT_FOCUS_AREAS, SKILLS, TIMELINE } from '../../config';
-import FolderFloat from '../FolderFloat';
+import { ABOUT_FOCUS_AREAS, TIMELINE } from '../../config';
 import { HighlightWord } from '../HighlightWord';
 
 export function AboutPage() {
   const prefersReducedMotion = useReducedMotion() ?? false;
-  const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
-  const [spread, setSpread] = useState(144);
-
-  // Keep FolderFloat pills cleanly inside the card and viewport on 360px phones
-  useEffect(() => {
-    const computeSpread = () => {
-      const vw = window.innerWidth;
-      const safe = Math.floor((Math.min(vw, 500) - 76) / 2);
-      setSpread(Math.max(124, Math.min(180, safe)));
-    };
-    computeSpread();
-    window.addEventListener('resize', computeSpread, { passive: true });
-    return () => window.removeEventListener('resize', computeSpread);
-  }, []);
 
   return (
     <div className="flex flex-col gap-9 sm:gap-11 pt-3 sm:pt-6">
@@ -50,59 +34,6 @@ export function AboutPage() {
               <p className="type-body text-[14px] leading-[1.55] line-clamp-2">{item.description}</p>
             </motion.div>
           ))}
-        </section>
-      )}
-
-      {/* My Skills — FolderFloat with physics ALWAYS ON and drift={1}, no toggle or slider */}
-      {SKILLS.length > 0 && (
-        <section
-          aria-label="My Skills"
-          className="neu-raised overflow-x-clip rounded-[26px] px-4 pt-7 pb-8 sm:px-8"
-        >
-          <div className="flex flex-col items-center text-center">
-            <h2 className="type-section">
-              My <HighlightWord color="#8b7cff">skills</HighlightWord>
-            </h2>
-            <p className="type-body mt-1.5 max-w-sm text-[14px]">
-              {selectedSkill ? (
-                <>
-                  Picked: <strong className="text-[#15204b]">{selectedSkill}</strong>
-                </>
-              ) : (
-                'Tap the folder to float out draggable pills.'
-              )}
-            </p>
-          </div>
-
-          <div className="relative mt-2 flex min-h-[365px] sm:min-h-[385px] items-end justify-center pb-2 pt-[235px] sm:pt-[220px]">
-            <FolderFloat
-              items={SKILLS}
-              label="My Skills"
-              sublabel={`${SKILLS.length} skills · tap`}
-              trigger="click"
-              closeOnSelect={false}
-              physics={true}
-              drift={1}
-              onSelect={(value) => setSelectedSkill(value)}
-              folderColor="#6c63f5"
-              frontColor="#8b7cff"
-              paperColor="#ffffff"
-              itemColor="#eef0f7"
-              itemTextColor="#15204b"
-              labelColor="#ffffff"
-              width={184}
-              height={130}
-              radius={20}
-              spread={spread}
-              lift={26}
-              tilt={6}
-              flapAngle={34}
-              restAngle={16}
-              openDuration={520}
-              stagger={45}
-              bounce={0.32}
-            />
-          </div>
         </section>
       )}
 

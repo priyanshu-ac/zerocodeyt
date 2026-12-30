@@ -1,8 +1,8 @@
 /**
- * Zero Code YT — Central Site Configuration
+ * ZeroCode YT — Central Site Configuration
  * ----------------------------------------
- * Edit all your channel links, bio text, timeline milestones,
- * and showcased projects here in one place.
+ * Edit all your channel links, videos, bio text, timeline milestones,
+ * skills, and showcased projects here in one place.
  */
 
 import arcadeGameImg from './assets/images/project_arcade_game_1798563819660.jpg';
@@ -10,7 +10,7 @@ import habitAppImg from './assets/images/project_habit_app_1798563818983.jpg';
 import puzzleWorldImg from './assets/images/project_puzzle_world_1798563819549.jpg';
 import voiceStudioImg from './assets/images/project_voice_studio_1798563819031.jpg';
 
-export const CHANNEL_NAME = 'Zero Code YT';
+export const CHANNEL_NAME = 'ZeroCode YT';
 export const CHANNEL_HANDLE = '@zerocodeyt';
 
 // External profile and channel links
@@ -23,12 +23,22 @@ export const GITHUB_LINK = 'https://github.com/priyanshu-ac';
 // Replace with your public contact email address
 export const EMAIL = 'hello@zerocodeyt.com';
 
-// Taglines cycled by the typing animation on the Home tab
+// Typewriter lines cycled on the Home hero
 export const HERO_TAGLINES = [
-  'AI-made apps without writing code.',
-  'Playable games built from pure ideas.',
-  'From prompt to launch, shared openly.',
+  'I build with AI and show every step on YouTube.',
+  'No coding. Just ideas and prompts.',
+  'Watch it. Try it. Build your own.',
 ];
+
+// YouTube videos carousel on Home (watch, youtu.be, and shorts URLs all work).
+// Leave title empty to auto-fetch via YouTube oEmbed (falls back to "Watch video").
+// Empty entries are hidden automatically — section stays hidden when no valid links exist.
+export interface VideoItem {
+  url: string;
+  title?: string;
+}
+
+export const videos: VideoItem[] = [{ url: '', title: '' }];
 
 // Short intro displayed on the Home screen under the headline
 export const HOME_SUBTITLE =
@@ -36,7 +46,7 @@ export const HOME_SUBTITLE =
 
 // About page content (replace or expand anytime)
 export const ABOUT_TEXT =
-  'Zero Code YT is a creator channel exploring how far you can push modern AI tools to design, build, and ship functional apps and games without writing traditional code. Every video breaks down the exact workflow — from shaping the first idea and visual design to debugging, polishing motion, and getting the project live.';
+  'ZeroCode YT is a creator channel exploring how far you can push modern AI tools to design, build, and ship functional apps and games without writing traditional code. Every video breaks down the exact workflow — from shaping the first idea and visual design to debugging, polishing motion, and getting the project live.';
 
 export const ABOUT_FOCUS_AREAS = [
   {
@@ -68,7 +78,7 @@ export const TIMELINE: TimelineEntry[] = [
   },
   {
     phase: 'Chapter 02',
-    title: 'Launching Zero Code YT',
+    title: 'Launching ZeroCode YT',
     description:
       'Created the YouTube channel to document full builds, real mistakes, and practical prompt patterns anyone can follow.',
   },
@@ -163,11 +173,11 @@ export const HOME_PILLARS = [
   },
   {
     label: '03. Full Breakdowns',
-    detail: 'Every experiment shared transparently on Zero Code YT.',
+    detail: 'Every experiment shared transparently on ZeroCode YT.',
   },
 ];
 
-// Skills shown inside the interactive "My Skills" FolderFloat on the About tab
+// Skills shown inside the interactive "My Skills" FolderFloat on the Home tab
 export const SKILLS: string[] = [
   'Prompt Design',
   'AI App Building',

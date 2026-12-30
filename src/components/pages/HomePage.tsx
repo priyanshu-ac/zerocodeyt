@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
-import { ArrowRight, Layers, Play } from 'lucide-react';
-import { PROJECTS, ProjectItem, YOUTUBE_LINK } from '../../config';
+import { ArrowRight, Gamepad2, Play, Smartphone, Sparkles } from 'lucide-react';
+import { HERO_TAGLINES, SKILLS, YOUTUBE_LINK, videos } from '../../config';
 import { TabId } from '../../types';
 import { HighlightWord } from '../HighlightWord';
+import { VideoCarousel, extractYouTubeId } from '../VideoCarousel';
+import FolderFloat from '../FolderFloat';
 
 interface HomePageProps {
   onNavigate: (tab: TabId) => void;
@@ -17,268 +19,73 @@ interface Ripple {
   size: number;
 }
 
-const GAP = 14;
-const AUTO_INTERVAL_MS = 3400;
-
-function CarouselCard({
-  project,
-  onOpen,
-}: {
-  project: ProjectItem;
-  onOpen: () => void;
-}) {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="neu-raised group flex h-full w-full flex-col overflow-hidden rounded-[22px] p-3 text-left cursor-pointer neu-focus transition-transform duration-200 active:scale-[0.98]"
-    >
-      <div
-        className={`relative aspect-[16/10] w-full overflow-hidden rounded-[15px] bg-gradient-to-br ${project.fallbackTone}`}
-      >
-        {!imgFailed ? (
-          <img
-            src={project.image}
-            alt={project.title}
-            draggable={false}
-            referrerPolicy="no-referrer"
-            onError={() => setImgFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-white/85">
-            <Layers className="h-7 w-7" aria-hidden="true" />
-          </div>
-        )}
-      </div>
-
-      <div className="mt-3 flex items-center justify-between gap-2 px-0.5">
-        <div className="min-w-0">
-          <p className="text-[11px] font-bold text-[#6c63f5]">{project.category}</p>
-          <h3 className="type-card truncate text-[17px] leading-[1.28]">{project.title}</h3>
-        </div>
-        <span className="neu-inset-sm flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#15204b] transition-transform duration-200 group-hover:translate-x-0.5">
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </span>
-      </div>
-    </button>
-  );
-}
-
-function AutoProjectCarousel({
-  projects,
-  onNavigate,
-}: {
-  projects: ProjectItem[];
-  onNavigate: (tab: TabId) => void;
-}) {
-  const prefersReducedMotion = useReducedMotion() ?? false;
-  const count = projects.length;
-  // Triple list enables seamless infinite loop left & right without visible jump
-  const slides = count > 1 ? [...projects, ...projects, ...projects] : projects;
-
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const [cardWidth, setCardWidth] = useState(248);
-  const [trackIndex, setTrackIndex] = useState(count > 1 ? count : 0);
-  const [animateSlide, setAnimateSlide] = useState(true);
-  const [paused, setPaused] = useState(false);
-  const [dragOffset, setDragOffset] = useState(0);
-
-  const pointerStartRef = useRef<{ x: number; y: number; active: boolean; moved: boolean } | null>(
-    null
-  );
-  const resumeTimerRef = useRef<number | null>(null);
-
-  const measure = useCallback(() => {
-    const el = viewportRef.current;
-    if (!el) return;
-    const vw = el.getBoundingClientRect().width;
-    // ~70% width on phones so the next card clearly peeks; crisp capped width on desktop
-    const nextW = vw < 640 ? Math.round(vw * 0.71) : Math.min(310, Math.round(vw * 0.34));
-    setCardWidth(Math.max(210, nextW));
-  }, []);
-
-  useLayoutEffect(() => {
-    measure();
-    const el = viewportRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [measure]);
-
-  // Pause briefly while interacting, then resume cleanly
-  const scheduleResume = useCallback(() => {
-    if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
-    resumeTimerRef.current = window.setTimeout(() => setPaused(false), 1800);
-  }, []);
+function useTypewriter(phrases: string[], reduced: boolean) {
+  const [phraseIdx, setPhraseIdx] = useState(0);
+  const [text, setText] = useState(reduced ? (phrases[0] ?? '') : '');
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    return () => {
-      if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
-    };
-  }, []);
+    if (!phrases.length) return;
+    if (reduced) {
+      setText(phrases[0]);
+      return;
+    }
 
-  // Gentle auto-advance
-  useEffect(() => {
-    if (prefersReducedMotion || paused || count <= 1) return;
-    const id = window.setInterval(() => {
-      setAnimateSlide(true);
-      setTrackIndex((prev) => prev + 1);
-    }, AUTO_INTERVAL_MS);
-    return () => window.clearInterval(id);
-  }, [prefersReducedMotion, paused, count]);
+    const current = phrases[phraseIdx];
+    let delay: number;
 
-  // Normalize seamlessly back into the middle copy once transition finishes
-  useEffect(() => {
-    if (count <= 1) return;
-    if (trackIndex >= count * 2 || trackIndex < count) {
-      const t = window.setTimeout(() => {
-        setAnimateSlide(false);
-        setTrackIndex((prev) => count + (((prev % count) + count) % count));
-      }, 460);
+    if (!deleting && text === current) {
+      delay = 1900;
+      const t = window.setTimeout(() => setDeleting(true), delay);
       return () => window.clearTimeout(t);
     }
-  }, [trackIndex, count]);
 
-  const activeDot = count > 0 ? ((trackIndex % count) + count) % count : 0;
-  const stride = cardWidth + GAP;
-  const offsetX = -trackIndex * stride + dragOffset;
-
-  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (count <= 1) return;
-    if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
-    setPaused(true);
-    setAnimateSlide(false);
-    pointerStartRef.current = { x: e.clientX, y: e.clientY, active: true, moved: false };
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
-  };
-
-  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const start = pointerStartRef.current;
-    if (!start?.active) return;
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
-    if (!start.moved && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
-      start.moved = true;
+    if (deleting && text === '') {
+      setDeleting(false);
+      setPhraseIdx((i) => (i + 1) % phrases.length);
+      return;
     }
-    if (start.moved) {
-      setDragOffset(dx);
-    }
-  };
 
-  const finishDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const start = pointerStartRef.current;
-    pointerStartRef.current = null;
-    if (!start?.active) return;
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
-    const dx = dragOffset;
-    setDragOffset(0);
-    setAnimateSlide(true);
-    if (dx < -42) {
-      setTrackIndex((prev) => prev + 1);
-    } else if (dx > 42) {
-      setTrackIndex((prev) => prev - 1);
-    }
-    scheduleResume();
-  };
+    delay = deleting ? 26 : 44;
+    const t = window.setTimeout(() => {
+      setText(deleting ? current.slice(0, text.length - 1) : current.slice(0, text.length + 1));
+    }, delay);
 
-  const jumpToDot = (idx: number) => {
-    setPaused(true);
-    setAnimateSlide(true);
-    setTrackIndex(count > 1 ? count + idx : idx);
-    scheduleResume();
-  };
+    return () => window.clearTimeout(t);
+  }, [text, deleting, phraseIdx, phrases, reduced]);
 
-  if (count === 0) return null;
-
-  return (
-    <div
-      data-carousel="true"
-      className="flex flex-col gap-4 select-none"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
-      {/* Negative horizontal margin lets next card peek smoothly to the edge of the screen */}
-      <div
-        ref={viewportRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={finishDrag}
-        onPointerCancel={finishDrag}
-        className="-mx-5 px-5 sm:mx-0 sm:px-0 overflow-hidden py-3 touch-pan-y cursor-grab active:cursor-grabbing"
-      >
-        <div
-          className="flex"
-          style={{
-            gap: `${GAP}px`,
-            transform: `translate3d(${offsetX}px, 0, 0)`,
-            transition:
-              animateSlide && !prefersReducedMotion
-                ? 'transform 440ms cubic-bezier(0.22, 1, 0.36, 1)'
-                : 'none',
-            willChange: 'transform',
-          }}
-        >
-          {slides.map((project, idx) => (
-            <div
-              key={`${project.id}-${idx}`}
-              style={{ width: `${cardWidth}px` }}
-              className="shrink-0"
-            >
-              <CarouselCard
-                project={project}
-                onOpen={() => {
-                  if (Math.abs(dragOffset) < 6) onNavigate('projects');
-                }}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Carousel dots */}
-      {count > 1 && (
-        <div className="flex items-center justify-center gap-2" role="tablist" aria-label="Project slides">
-          {projects.map((p, idx) => {
-            const active = idx === activeDot;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-label={`Slide ${idx + 1}: ${p.title}`}
-                onClick={() => jumpToDot(idx)}
-                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                  active ? 'accent-gradient w-6' : 'neu-inset-sm w-2'
-                }`}
-              />
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+  return text;
 }
 
 export function HomePage({ onNavigate }: HomePageProps) {
   const prefersReducedMotion = useReducedMotion() ?? false;
-  const heroRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
   const [ripples, setRipples] = useState<Ripple[]>([]);
+  const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
+  const [spread, setSpread] = useState(140);
 
-  // Subtle calm parallax on hero
+  const typedLine = useTypewriter(HERO_TAGLINES, prefersReducedMotion);
+  const hasVideos = videos.some((v) => Boolean(extractYouTubeId(v.url)));
+
+  // Keep FolderFloat pills cleanly inside the card & screen on 360px / 390px phones
+  useEffect(() => {
+    const computeSpread = () => {
+      const vw = window.innerWidth;
+      const safe = Math.floor((Math.min(vw, 500) - 76) / 2);
+      setSpread(Math.max(122, Math.min(180, safe)));
+    };
+    computeSpread();
+    window.addEventListener('resize', computeSpread, { passive: true });
+    return () => window.removeEventListener('resize', computeSpread);
+  }, []);
+
+  // Subtle hero scroll parallax
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
   });
-  const heroY = useTransform(scrollYProgress, [0, 1], prefersReducedMotion ? [0, 0] : [0, 28]);
+  const iconParallaxA = useTransform(scrollYProgress, [0, 1], prefersReducedMotion ? [0, 0] : [0, -28]);
+  const iconParallaxB = useTransform(scrollYProgress, [0, 1], prefersReducedMotion ? [0, 0] : [0, 24]);
 
   const spawnRipple = (e: ReactPointerEvent<HTMLAnchorElement>) => {
     if (prefersReducedMotion) return;
@@ -293,64 +100,179 @@ export function HomePage({ onNavigate }: HomePageProps) {
     }, 560);
   };
 
-  const wordAnim = (delay: number) => ({
-    initial: { opacity: 0, y: prefersReducedMotion ? 0 : 18 },
-    animate: { opacity: 1, y: 0 },
+  const wordRise = (delay: number) => ({
+    initial: {
+      opacity: 0,
+      y: prefersReducedMotion ? 0 : 20,
+      filter: prefersReducedMotion ? 'none' : 'blur(8px)',
+    },
+    animate: {
+      opacity: 1,
+      y: 0,
+      filter: 'blur(0px)',
+    },
     transition: {
       delay: prefersReducedMotion ? 0 : delay,
       type: 'spring' as const,
-      stiffness: 320,
-      damping: 26,
+      stiffness: 290,
+      damping: 24,
     },
   });
 
-  const leadWords = ['Apps', 'and', 'games,', 'built'];
+  const springChip = (delay: number, tint: string) => ({
+    initial: { scale: prefersReducedMotion ? 1 : 0.88, opacity: 0 },
+    animate: { scale: 1, opacity: 1 },
+    transition: {
+      delay: prefersReducedMotion ? 0 : delay,
+      type: 'spring' as const,
+      stiffness: 420,
+      damping: 16,
+    },
+    className: `inline-block rounded-[12px] px-2 py-0.5 ${tint}`,
+  });
 
   return (
-    <div className="flex flex-col gap-10 sm:gap-12 pt-5 sm:pt-10">
-      {/* Minimal, calm Hero */}
-      <motion.section
-        ref={heroRef}
-        style={{ y: heroY, willChange: 'transform' }}
-        className="flex flex-col items-start max-w-2xl"
-      >
-        <h1 className="type-hero sm:text-[50px] sm:leading-[1.06]" style={{ textWrap: 'balance' }}>
-          <span className="inline-flex flex-wrap gap-x-[0.26em] gap-y-0.5">
-            {leadWords.map((word, idx) => (
-              <motion.span key={word} {...wordAnim(0.06 + idx * 0.07)} className="inline-block">
-                {word}
+    <div className="flex flex-col pt-3 sm:pt-7">
+      {/* Redesigned Hero with Bricolage Grotesque 800, 3-line balanced heading, floating neumorphic icons */}
+      <section ref={heroRef} className="relative flex flex-col items-start max-w-2xl">
+        {/* Floating neumorphic icon badges anchored in open space beside Line 2 — never covering text */}
+        {!prefersReducedMotion && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-0">
+            <motion.div
+              style={{ y: iconParallaxA }}
+              initial={{ opacity: 0, scale: 0.7 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.42, type: 'spring', stiffness: 320, damping: 20 }}
+              className="absolute top-[50px] right-1 sm:top-0 sm:-right-10"
+            >
+              <motion.div
+                animate={{ y: [0, -6, 0], rotate: [-8, -2, -8] }}
+                transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+                className="neu-raised-sm flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-2xl text-[#6c63f5]"
+              >
+                <Gamepad2 className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.1} />
+              </motion.div>
+            </motion.div>
+
+            <motion.div
+              style={{ y: iconParallaxB }}
+              initial={{ opacity: 0, scale: 0.7 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.52, type: 'spring', stiffness: 320, damping: 20 }}
+              className="absolute top-[54px] right-[58px] sm:top-[64px] sm:-right-24"
+            >
+              <motion.div
+                animate={{ y: [0, 6, 0], rotate: [8, 14, 8] }}
+                transition={{ duration: 6.2, repeat: Infinity, ease: 'easeInOut' }}
+                className="neu-raised-sm flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-2xl text-[#3ecfbf]"
+              >
+                <Smartphone className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.2} />
+              </motion.div>
+            </motion.div>
+
+            <motion.div
+              style={{ y: iconParallaxA }}
+              initial={{ opacity: 0, scale: 0.7 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.62, type: 'spring', stiffness: 320, damping: 20 }}
+              className="absolute top-[102px] right-2 sm:top-2 sm:right-[14%]"
+            >
+              <motion.div
+                animate={{ y: [0, -5, 0], rotate: [0, 12, 0] }}
+                transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
+                className="neu-inset-sm flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-[#6ea8fe]"
+              >
+                <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2.2} />
+              </motion.div>
+            </motion.div>
+
+            <motion.div
+              style={{ y: iconParallaxB }}
+              initial={{ opacity: 0, scale: 0.7 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.7, type: 'spring', stiffness: 320, damping: 20 }}
+              className="hidden sm:flex absolute bottom-8 -right-12"
+            >
+              <motion.div
+                animate={{ y: [0, -6, 0], scale: [1, 1.06, 1] }}
+                transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
+                className="neu-raised-sm flex h-11 w-11 items-center justify-center rounded-full text-[#8b7cff]"
+              >
+                <Play className="h-4 w-4 translate-x-[1px] fill-[#8b7cff]" />
+              </motion.div>
+            </motion.div>
+          </div>
+        )}
+
+        {/* Balanced 3-line Bricolage Grotesque 800 heading */}
+        <h1
+          className="relative z-10 font-display font-extrabold tracking-[-0.03em] text-[#15204b]"
+          style={{ fontSize: 'clamp(31px, 8.7vw, 54px)', lineHeight: 1.1 }}
+        >
+          {/* Line 1 */}
+          <span className="block whitespace-nowrap">
+            <motion.span {...wordRise(0.05)} className="inline-block">
+              <motion.span {...springChip(0.18, 'bg-[#8b7cff]/14 text-[#15204b] !px-1.5')}>
+                Apps
               </motion.span>
-            ))}
-            <motion.span {...wordAnim(0.36)} className="inline-block">
+            </motion.span>{' '}
+            <motion.span {...wordRise(0.13)} className="inline-block">
+              and
+            </motion.span>{' '}
+            <motion.span {...wordRise(0.2)} className="inline-block">
+              <motion.span {...springChip(0.3, 'bg-[#3ecfbf]/18 text-[#15204b] !px-1.5')}>
+                games
+              </motion.span>
+              <span>,</span>
+            </motion.span>
+          </span>
+
+          {/* Line 2 */}
+          <span className="block mt-1">
+            <motion.span {...wordRise(0.28)} className="inline-block">
+              built
+            </motion.span>
+          </span>
+
+          {/* Line 3 */}
+          <span className="block mt-0.5 whitespace-nowrap">
+            <motion.span {...wordRise(0.36)} className="inline-block">
               <HighlightWord color="#8b7cff">without code</HighlightWord>
               <span className="text-[#15204b]">.</span>
             </motion.span>
           </span>
         </h1>
 
-        <motion.p
-          initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.48, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="type-body mt-4 max-w-md"
-        >
-          I build with AI and show every step on YouTube.
-        </motion.p>
+        {/* Typewriter with reserved height so layout never jumps */}
+        <div className="relative z-10 mt-4 flex min-h-[3.2rem] w-full max-w-md items-start">
+          <p className="text-[15px] font-medium leading-[1.6] text-[#4b5578]">
+            <span>{typedLine}</span>
+            {!prefersReducedMotion && (
+              <motion.span
+                aria-hidden="true"
+                className="ml-0.5 inline-block h-[1.05em] w-[2px] rounded-full align-middle bg-[#6c63f5]"
+                animate={{ opacity: [1, 1, 0, 0] }}
+                transition={{ duration: 0.85, repeat: Infinity, times: [0, 0.5, 0.51, 1] }}
+              />
+            )}
+          </p>
+        </div>
 
-        {/* Single primary CTA + small text link */}
+        {/* Actions: pulse + shine sweep primary CTA & moving-arrow text link */}
         <motion.div
           initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.58, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-7 flex flex-wrap items-center gap-5"
+          transition={{ delay: 0.48, type: 'spring', stiffness: 300, damping: 24 }}
+          className="relative z-10 mt-4 flex flex-wrap items-center gap-x-5 gap-y-2.5"
         >
           <a
             href={YOUTUBE_LINK}
             target="_blank"
             rel="noopener noreferrer"
             onPointerDown={spawnRipple}
-            className="neu-btn-accent neu-focus group relative inline-flex min-h-[50px] items-center justify-center gap-2.5 overflow-hidden rounded-full px-7 py-3 text-[15px] font-bold whitespace-nowrap"
+            className="neu-btn-accent cta-pulse neu-focus group relative inline-flex min-h-[48px] items-center justify-center gap-2.5 overflow-hidden rounded-full px-6 py-2.5 text-[15px] font-bold whitespace-nowrap"
           >
+            <span aria-hidden="true" className="cta-shine-sweep" />
             {ripples.map((r) => (
               <motion.span
                 key={r.id}
@@ -367,39 +289,96 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 }}
               />
             ))}
-            <motion.span
-              className="relative z-10 inline-flex"
-              whileHover={prefersReducedMotion ? undefined : { scale: 1.18, rotate: -6 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-            >
-              <Play className="h-4 w-4 fill-white" aria-hidden="true" />
-            </motion.span>
+            <Play className="relative z-10 h-4 w-4 fill-white transition-transform duration-200 group-hover:scale-110" aria-hidden="true" />
             <span className="relative z-10">Watch on YouTube</span>
           </a>
 
           <button
             type="button"
             onClick={() => onNavigate('projects')}
-            className="group inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-bold text-[#15204b] transition-colors hover:text-[#6c63f5] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b7cff]/60 rounded-lg"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-bold text-[#15204b] transition-colors hover:text-[#6c63f5] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b7cff]/60 rounded-lg"
           >
             <span>See projects</span>
-            <ArrowRight
-              className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
-              aria-hidden="true"
-            />
+            <motion.span
+              className="inline-flex"
+              animate={prefersReducedMotion ? undefined : { x: [0, 4, 0] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              <ArrowRight className="h-4 w-4 text-[#6c63f5]" aria-hidden="true" />
+            </motion.span>
           </button>
         </motion.div>
-      </motion.section>
+      </section>
 
-      {/* Compact infinite auto-sliding project carousel */}
-      {PROJECTS.length > 0 && (
+      {/* Videos carousel (gap under hero buttons is tightly ~20px) — hidden if no valid links */}
+      {hasVideos && (
         <motion.section
-          aria-label="Recent builds"
-          initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 20 }}
+          aria-label="Latest videos"
+          initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.65, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.56, type: 'spring', stiffness: 280, damping: 24 }}
+          className="mt-5"
         >
-          <AutoProjectCarousel projects={PROJECTS} onNavigate={onNavigate} />
+          <VideoCarousel items={videos} />
+        </motion.section>
+      )}
+
+      {/* My Skills FolderFloat moved from About to Home — physics always on, drift=1, no controls */}
+      {SKILLS.length > 0 && (
+        <motion.section
+          aria-label="My Skills"
+          initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 22 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+          className={`${hasVideos ? 'mt-8' : 'mt-6'} neu-raised overflow-x-clip rounded-[26px] px-4 pt-7 pb-8 sm:px-8`}
+        >
+          <div className="flex flex-col items-center text-center">
+            <h2 className="type-section">
+              My <HighlightWord color="#3ecfbf">skills</HighlightWord>
+            </h2>
+            <p className="type-body mt-1.5 max-w-sm text-[14px]">
+              {selectedSkill ? (
+                <>
+                  Picked: <strong className="text-[#15204b]">{selectedSkill}</strong>
+                </>
+              ) : (
+                'Tap the folder to explore.'
+              )}
+            </p>
+          </div>
+
+          {/* Generous space above folder so floating pills never overlap videos or leave the card */}
+          <div className="relative mt-2 flex min-h-[380px] sm:min-h-[395px] items-end justify-center pb-2 pt-[250px] sm:pt-[230px]">
+            <FolderFloat
+              items={SKILLS}
+              label="My Skills"
+              sublabel={`${SKILLS.length} skills · tap`}
+              trigger="click"
+              closeOnSelect={false}
+              closeOnBlur={false}
+              physics={true}
+              drift={1}
+              onSelect={(value) => setSelectedSkill(value)}
+              folderColor="#6c63f5"
+              frontColor="#8b7cff"
+              paperColor="#ffffff"
+              itemColor="#eef0f7"
+              itemTextColor="#15204b"
+              labelColor="#ffffff"
+              width={184}
+              height={130}
+              radius={20}
+              spread={spread}
+              lift={26}
+              tilt={6}
+              flapAngle={34}
+              restAngle={16}
+              openDuration={520}
+              stagger={45}
+              bounce={0.32}
+            />
+          </div>
         </motion.section>
       )}
     </div>

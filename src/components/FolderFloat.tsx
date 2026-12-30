@@ -14,6 +14,7 @@ export interface FolderFloatProps {
   trigger?: 'hover' | 'click';
   defaultOpen?: boolean;
   closeOnSelect?: boolean;
+  closeOnBlur?: boolean;
   physics?: boolean;
   drift?: number;
   onSelect?: (value: string, index: number) => void;
@@ -131,6 +132,7 @@ export default function FolderFloat({
   trigger = 'hover',
   defaultOpen = false,
   closeOnSelect = true,
+  closeOnBlur = true,
   physics = true,
   drift = 0.5,
   onSelect,
@@ -477,7 +479,7 @@ export default function FolderFloat({
           : undefined
       }
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node) && !e.currentTarget.matches(':hover'))
+        if (closeOnBlur && !e.currentTarget.contains(e.relatedTarget as Node) && !e.currentTarget.matches(':hover'))
           set(false);
       }}
       onKeyDown={(e) => {
