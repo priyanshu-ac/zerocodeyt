@@ -79,7 +79,7 @@ function main() {
   const templatePath = path.join(distDir, 'index.html');
   const baseHtml = fs.readFileSync(templatePath, 'utf8');
 
-  const rawSiteUrl = extractConstString(configSource, 'SITE_URL') || 'https://zerocodeyt.vercel.app';
+  const rawSiteUrl = extractConstString(configSource, 'SITE_URL') || 'https://zerocodeyt.in';
   const siteUrl = rawSiteUrl.replace(/\/+$/, '');
 
   const brandBlockMatch = configSource.match(/export\s+const\s+BRAND\s*=\s*\{([\s\S]*?)\};/m);
@@ -166,8 +166,28 @@ function main() {
     );
     html = replaceTag(
       html,
+      /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:type" content="website" />`
+    );
+    html = replaceTag(
+      html,
       /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
       `<meta property="og:image" content="${escapeHtml(ogImageUrl)}" />`
+    );
+    html = replaceTag(
+      html,
+      /<meta\s+property="og:image:width"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image:width" content="1200" />`
+    );
+    html = replaceTag(
+      html,
+      /<meta\s+property="og:image:height"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image:height" content="630" />`
+    );
+    html = replaceTag(
+      html,
+      /<meta\s+name="twitter:card"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="twitter:card" content="summary_large_image" />`
     );
     html = replaceTag(
       html,

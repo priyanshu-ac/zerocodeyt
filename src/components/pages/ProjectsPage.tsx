@@ -138,7 +138,41 @@ export function ProjectsPage() {
     });
   }, [validProjects, filter, query]);
 
-  if (validProjects.length === 0) return null;
+  if (validProjects.length === 0) {
+    return (
+      <section
+        aria-label="Projects coming soon"
+        className="flex min-h-[calc(100dvh-280px)] w-full flex-col items-center justify-center px-4 py-16 text-center"
+      >
+        <motion.h1
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 18, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { type: 'spring', stiffness: 260, damping: 22 }
+          }
+          className="font-display font-extrabold tracking-[-0.03em] leading-[1.08]"
+          style={{ fontSize: 'clamp(40px, 11vw, 68px)' }}
+        >
+          <span className="accent-text-animated inline-block">Coming soon</span>
+        </motion.h1>
+
+        <motion.p
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { delay: 0.14, duration: 0.45, ease: [0.16, 1, 0.3, 1] }
+          }
+          className="mt-3 max-w-sm text-[15px] font-medium leading-[1.6] text-[#4b5578]"
+        >
+          New AI-made apps and games are on the way.
+        </motion.p>
+      </section>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6 pt-3 sm:pt-6">
