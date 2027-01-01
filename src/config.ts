@@ -12,13 +12,9 @@
  */
 
 import type { TabId } from './types';
-import arcadeGameImg from './assets/images/project_arcade_game_1798563819660.jpg';
-import habitAppImg from './assets/images/project_habit_app_1798563818983.jpg';
-import puzzleWorldImg from './assets/images/project_puzzle_world_1798563819549.jpg';
-import voiceStudioImg from './assets/images/project_voice_studio_1798563819031.jpg';
 
 // Public site domain (used for canonical URLs, Open Graph, sitemap.xml, robots.txt)
-export const SITE_URL = 'https://zerocodeyt.vercel.app';
+export const SITE_URL = 'https://zerocodeyt.in';
 
 // Brand lockup shown in header, metadata, and structured data
 export const BRAND = {
@@ -41,7 +37,7 @@ export const WHATSAPP_LINK = 'https://whatsapp.com/channel/0029Vb8vfndG8l5FoqMKe
 export const GITHUB_LINK = 'https://github.com/priyanshu-ac';
 
 // Replace with your public contact email address (leave "" to hide email & copy button)
-export const EMAIL = 'hello@zerocodeyt.com';
+export const EMAIL = 'contact.zerocodeyt@gmail.com';
 
 // Unique SEO title, description, path, and social share image per tab
 export interface SeoPageConfig {
@@ -57,28 +53,27 @@ export const SEO: Record<TabId, SeoPageConfig> = {
   home: {
     title: 'ZeroCode YT — AI-Made Apps & Games Without Code',
     description:
-      'Apps and games, built without code. Watch step-by-step AI builds, explore interactive experiments, and learn how to ship your own ideas on ZeroCode YT.',
+      'Apps and games, built without code. Watch step-by-step AI builds and learn how to ship your own ideas on ZeroCode YT.',
     path: '/',
     ogImage: '/og-image.jpg',
   },
   projects: {
     title: 'Projects — ZeroCode YT',
-    description:
-      'Browse AI-built apps, mobile web tools, and playable browser games featured on ZeroCode YT. Search, filter by category, and watch every build walkthrough.',
+    description: 'Projects from ZeroCode YT are coming soon.',
     path: '/projects',
     ogImage: '/og-image.jpg',
   },
   about: {
     title: 'About & Journey — ZeroCode YT',
     description:
-      'Follow the journey behind ZeroCode YT — how Priyanshu uses AI tools to design, build, and launch functional apps and games without writing traditional code.',
+      'Follow the journey behind ZeroCode YT — how Priyanshu uses AI tools to build apps and games without writing traditional code.',
     path: '/about',
     ogImage: '/og-image.jpg',
   },
   contact: {
     title: 'Contact — ZeroCode YT',
     description:
-      'Connect with ZeroCode YT on YouTube, Telegram, Instagram, WhatsApp, GitHub, or email for build updates, templates, and collaborations.',
+      'Connect with ZeroCode YT on YouTube, Telegram, Instagram, WhatsApp, GitHub, or email.',
     path: '/contact',
     ogImage: '/og-image.jpg',
   },
@@ -159,68 +154,16 @@ export interface ProjectItem {
 
 export const PROJECTS_SECTION = {
   title: 'Projects',
-  highlight: 'showcase',
-  subtitle: 'Apps, experiments, and playable games built step by step with AI.',
+  highlight: 'coming soon',
+  subtitle: 'New builds will appear here.',
   searchPlaceholder: 'Search projects...',
-  emptyTitle: 'No matching projects',
+  emptyTitle: 'Projects coming soon',
   resetLabel: 'Reset',
   filters: ['All', 'Apps', 'Games'] as Array<'All' | ProjectCategory>,
 };
 
-export const PROJECTS: ProjectItem[] = [
-  {
-    id: 'pulse-drift',
-    title: 'Orbit Drift Arcade',
-    category: 'Games',
-    format: 'Browser game',
-    summary:
-      'A sleek space-runner mini game with glowing light trails, touch steering, and responsive obstacle waves built entirely through iterative prompting.',
-    image: arcadeGameImg,
-    imageAlt: 'Orbit Drift Arcade game preview',
-    fallbackTone: 'from-[#281b56] via-[#131036] to-[#0f2933]',
-    link: YOUTUBE_LINK,
-    ctaLabel: 'Watch build',
-  },
-  {
-    id: 'glass-routine',
-    title: 'ClearDay Companion',
-    category: 'Apps',
-    format: 'Mobile web app',
-    summary:
-      'A calm focus and daily routine layout designed with layered soft cards, smooth ring visuals, and effortless thumb navigation.',
-    image: habitAppImg,
-    imageAlt: 'ClearDay Companion mobile web app preview',
-    fallbackTone: 'from-[#35173d] via-[#1a1038] to-[#0e1430]',
-    link: YOUTUBE_LINK,
-    ctaLabel: 'Watch build',
-  },
-  {
-    id: 'prism-grid',
-    title: 'Prism Tile Puzzle',
-    category: 'Games',
-    format: 'Logic puzzle',
-    summary:
-      'An isometric frosted block puzzle where matching luminous crystals triggers chain reactions, gentle motion cues, and escalating boards.',
-    image: puzzleWorldImg,
-    imageAlt: 'Prism Tile Puzzle logic game preview',
-    fallbackTone: 'from-[#112e3a] via-[#141136] to-[#27184e]',
-    link: YOUTUBE_LINK,
-    ctaLabel: 'Watch build',
-  },
-  {
-    id: 'wave-canvas',
-    title: 'WaveForm Visualizer',
-    category: 'Apps',
-    format: 'Creative tool',
-    summary:
-      'An ambient audio ribbon visualizer built for clean creator intros, combining silky layered gradients with live responsive wave motion.',
-    image: voiceStudioImg,
-    imageAlt: 'WaveForm Visualizer creative audio app preview',
-    fallbackTone: 'from-[#241b58] via-[#141030] to-[#11313a]',
-    link: GITHUB_LINK,
-    ctaLabel: 'View GitHub',
-  },
-];
+// Add your real projects here later
+export const PROJECTS: ProjectItem[] = [];
 
 // About page content & timeline
 export interface FocusArea {
@@ -237,45 +180,38 @@ export interface TimelineEntry {
 export const ABOUT_FOCUS_AREAS: FocusArea[] = [
   {
     title: 'AI Apps',
-    description:
-      'Clean web tools, personal utilities, and mobile-first experiences crafted from clear prompts and design direction.',
+    description: 'Simple, mobile-first apps and web tools made with AI.',
   },
   {
-    title: 'Playable Games',
-    description:
-      'Fast arcade prototypes, tactile puzzle mechanics, and responsive browser games tuned for phones and desktops.',
+    title: 'Games',
+    description: 'Small, fun games built without traditional coding.',
   },
   {
-    title: 'Open Workflows',
-    description:
-      'Transparent video walkthroughs sharing prompts, iteration steps, and fixes so anyone can build alongside.',
+    title: 'Easy Tutorials',
+    description: 'Step-by-step videos so anyone can build along.',
   },
 ];
 
 export const TIMELINE: TimelineEntry[] = [
   {
     phase: 'Chapter 01',
-    title: 'The First No-Code Build',
-    description:
-      'Started testing whether plain-language direction could turn a simple sketch into a working web app without opening a manual.',
+    title: 'It Started With Curiosity',
+    description: 'One simple question: can an idea become an app without writing code?',
   },
   {
     phase: 'Chapter 02',
-    title: 'Launching ZeroCode YT',
-    description:
-      'Created the YouTube channel to document full builds, real mistakes, and practical prompt patterns anyone can follow.',
+    title: 'Learning by Trying',
+    description: 'Experimenting with AI tools, making mistakes, and getting better prompt by prompt.',
   },
   {
     phase: 'Chapter 03',
-    title: 'Games & Tactile Interfaces',
-    description:
-      'Expanded into playable browser games, fluid mobile gestures, soft UI craft, and physics-driven experiments.',
+    title: 'ZeroCode YT',
+    description: 'Started sharing these builds on YouTube so others can learn too.',
   },
   {
     phase: 'Chapter 04',
-    title: 'Growing the Community',
-    description:
-      'Sharing updates, templates, and build experiments across YouTube, Telegram, WhatsApp, Instagram, and GitHub.',
+    title: 'What Comes Next',
+    description: 'More apps, more games, and more things to learn together.',
   },
 ];
 
@@ -285,7 +221,7 @@ export const ABOUT = {
   introTitle: 'About',
   introHighlight: 'me',
   introText:
-    'Exploring how modern AI tools turn ideas into real apps and games without traditional code. Every build is documented step by step so anyone can follow along.',
+    'I use AI tools to turn ideas into apps and games without traditional code, and share the process step by step.',
   focusAreas: ABOUT_FOCUS_AREAS,
   timeline: TIMELINE,
 };
